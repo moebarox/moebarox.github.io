@@ -1,0 +1,20 @@
+{
+  "name": "Hendra Arfiansyah",
+  "handle": "moebarox",
+  "role": "Software Engineer",
+  "company": "Mekari",
+  "location": "Indonesia",
+  "tagline": "I build delightful things for the web.",
+  "bio": [
+    "Hi! I'm Hendra — a software engineer based in Indonesia, currently building products at Mekari.",
+    "I care about crafting web experiences that feel alive: fast, accessible, and a little bit playful. This portfolio is one of them — a tiny explorable island instead of another scrolling page.",
+    "When I'm not shipping features, I'm usually tinkering with side projects, exploring new web tech, or polishing pixel details nobody asked for."
+  ],
+  "avatar": null,
+  "facts": [
+    { "label": "Based in", "value": "Indonesia" },
+    { "label": "Currently at", "value": "Mekari" },
+    { "label": "Focus", "value": "Web engineering & interactive UI" },
+    { "label": "This site", "value": "Vue 3 + Three.js, 100% static" }
+  ]
+}

@@ -1,0 +1,36 @@
+/** Shared pastel palette for the world — Sky-inspired warm/cool pairing. */
+export const PALETTE = {
+  skyTop: 0x9fc4ee,
+  skyMid: 0xd8c8f0,
+  skyHorizon: 0xffd2a8,
+  fog: 0xe3d2ef,
+  sun: 0xffdfb0,
+  sunDusk: 0xffb38a,
+  hemiSky: 0xbfd9ff,
+  hemiGround: 0x9a8fb8,
+  grass: 0x8fd0a0,
+  grassDark: 0x74bc8c,
+  sand: 0xe9cf9a,
+  water: 0x7ec8e3,
+  waterLight: 0xaee2f0,
+  trunk: 0xa8795c,
+  leaves: [0x7cc08f, 0xa4d8a4, 0x8fd0b0, 0xb9e0c0],
+  rock: 0xb8b0c8,
+  cream: 0xfff1dd,
+  terracotta: 0xe0917a,
+  toriRed: 0xe8968f,
+  stone: 0xc0b8d8,
+  rose: 0xf4b8c1,
+  glow: 0xffe9b8,
+  cape: 0x9db8e8,
+  skin: 0xffdfc2,
+  hair: 0x4e4668,
+} as const
+
+export const WORLD = {
+  islandRadius: 26,
+  walkRadius: 20.5,
+  cameraBoundsX: 14,
+  cameraBoundsZ: 12,
+  walkSpeed: 6.5,
+} as const

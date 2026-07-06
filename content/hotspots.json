@@ -1,0 +1,49 @@
+{
+  "hotspots": [
+    {
+      "id": "shrine-about",
+      "contentType": "about",
+      "contentRef": "about",
+      "label": "About",
+      "icon": "person",
+      "position": { "x": 0, "z": -10 },
+      "radius": 3.2
+    },
+    {
+      "id": "library-resume",
+      "contentType": "resume",
+      "contentRef": "resume",
+      "label": "Resume",
+      "icon": "document",
+      "position": { "x": -12, "z": -2 },
+      "radius": 3.2
+    },
+    {
+      "id": "gallery-projects",
+      "contentType": "projects",
+      "contentRef": "projects",
+      "label": "Projects",
+      "icon": "briefcase",
+      "position": { "x": 12, "z": -2 },
+      "radius": 3.2
+    },
+    {
+      "id": "stones-skills",
+      "contentType": "skills",
+      "contentRef": "skills",
+      "label": "Skills",
+      "icon": "sparkles",
+      "position": { "x": -8, "z": 9 },
+      "radius": 3.0
+    },
+    {
+      "id": "mailbox-contact",
+      "contentType": "contact",
+      "contentRef": "contact",
+      "label": "Contact",
+      "icon": "mail",
+      "position": { "x": 8, "z": 9 },
+      "radius": 3.0
+    }
+  ]
+}

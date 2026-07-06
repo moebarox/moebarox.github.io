@@ -1,0 +1,48 @@
+{
+  "projects": [
+    {
+      "id": "portfolio-island",
+      "title": "Portfolio Island",
+      "description": "This site — a personal portfolio reimagined as a tiny explorable 3D diorama with a tilt-shift camera, cursor-follow character, and portfolio content hidden in the world.",
+      "tech": ["Vue 3", "TypeScript", "Three.js", "Vite"],
+      "links": [
+        { "label": "Source", "url": "https://github.com/moebarox/moebarox.github.io" }
+      ],
+      "image": null,
+      "year": "2026"
+    },
+    {
+      "id": "credit-balance-bot",
+      "title": "Credit Balance Bot",
+      "description": "A TypeScript bot that keeps track of credit balances so you don't have to — automated checks and notifications.",
+      "tech": ["TypeScript", "Node.js"],
+      "links": [
+        { "label": "Source", "url": "https://github.com/moebarox/credit-balance-bot" }
+      ],
+      "image": null,
+      "year": "2024"
+    },
+    {
+      "id": "dinamik",
+      "title": "Dinamik 9 UPI",
+      "description": "Official website for Dinamik 9, the annual IT competition and seminar event of Universitas Pendidikan Indonesia — from the coming-soon page to the full event site.",
+      "tech": ["PHP", "MySQL", "JavaScript"],
+      "links": [
+        { "label": "Source", "url": "https://github.com/moebarox/dinamik" }
+      ],
+      "image": null,
+      "year": "2016"
+    },
+    {
+      "id": "csupi",
+      "title": "Ilmu Komputer UPI Redesign",
+      "description": "A redesign concept for the Computer Science department website of Universitas Pendidikan Indonesia — cleaner information architecture and a modern visual language.",
+      "tech": ["HTML", "CSS", "JavaScript"],
+      "links": [
+        { "label": "Source", "url": "https://github.com/moebarox/csupi" }
+      ],
+      "image": null,
+      "year": "2015"
+    }
+  ]
+}

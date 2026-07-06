@@ -1,0 +1,38 @@
+{
+  "summary": "Software engineer with a focus on front-end and product engineering — building performant, maintainable web applications and the tooling around them.",
+  "pdf": null,
+  "experience": [
+    {
+      "company": "Mekari",
+      "role": "Software Engineer",
+      "start": "2019",
+      "end": null,
+      "location": "Indonesia",
+      "highlights": [
+        "Build and maintain product features across Mekari's SaaS ecosystem.",
+        "Focus on front-end architecture, performance, and developer experience.",
+        "Collaborate with product and design to ship customer-facing features end to end."
+      ]
+    },
+    {
+      "company": "Freelance & community projects",
+      "role": "Web Developer",
+      "start": "2014",
+      "end": "2019",
+      "location": "Bandung, Indonesia",
+      "highlights": [
+        "Built websites for campus organizations and events (Dinamik UPI, Ilmu Komputer UPI).",
+        "Developed landing pages, discussion forums, and custom CMS-backed sites.",
+        "Grew from PHP-driven sites into modern JavaScript single-page applications."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "school": "Universitas Pendidikan Indonesia",
+      "degree": "Computer Science",
+      "start": "2013",
+      "end": "2017"
+    }
+  ]
+}

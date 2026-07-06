@@ -1,0 +1,5 @@
+node_modules/
+dist/
+public/og-image.png
+*.log
+.DS_Store

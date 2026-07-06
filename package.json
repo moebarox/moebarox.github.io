@@ -1,0 +1,27 @@
+{
+  "name": "moebarox.github.io",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Personal portfolio as a 3D tilt-shift RPG world",
+  "scripts": {
+    "dev": "vite",
+    "prebuild": "node scripts/generate-og.mjs",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "0.170.0",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.0",
+    "@types/three": "0.170.0",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "typescript": "~5.6.3",
+    "vite": "^6.0.7",
+    "vue-tsc": "^2.2.0",
+    "zod": "^3.24.1"
+  }
+}

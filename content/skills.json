@@ -1,0 +1,20 @@
+{
+  "categories": [
+    {
+      "name": "Languages",
+      "skills": ["TypeScript", "JavaScript", "PHP", "HTML", "CSS", "SQL"]
+    },
+    {
+      "name": "Front-end",
+      "skills": ["Vue.js", "Nuxt", "Three.js", "Vite", "Tailwind CSS", "Web performance"]
+    },
+    {
+      "name": "Back-end & tooling",
+      "skills": ["Node.js", "REST APIs", "MySQL", "Git", "CI/CD", "GitHub Actions"]
+    },
+    {
+      "name": "Practices",
+      "skills": ["Accessibility", "SEO", "Testing", "Code review", "Design systems"]
+    }
+  ]
+}
