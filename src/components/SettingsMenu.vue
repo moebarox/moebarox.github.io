@@ -1,46 +1,50 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { ref } from 'vue'
 import { state } from '@/state'
+import { usePopMenu } from '@/composables/usePopMenu'
 
-const open = ref(false)
 const rootRef = ref<HTMLElement | null>(null)
+const toggleRef = ref<HTMLButtonElement | null>(null)
+const panelRef = ref<HTMLElement | null>(null)
 
-function onDocClick(e: MouseEvent) {
-  if (open.value && rootRef.value && !rootRef.value.contains(e.target as Node)) {
-    open.value = false
-  }
-}
-function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && open.value) {
-    open.value = false
-    e.stopPropagation()
-  }
-}
-
-onMounted(() => {
-  document.addEventListener('click', onDocClick)
-  document.addEventListener('keydown', onKeydown)
-})
-onUnmounted(() => {
-  document.removeEventListener('click', onDocClick)
-  document.removeEventListener('keydown', onKeydown)
+const { open, setOpen, onMenuKeydown } = usePopMenu({
+  hotkey: 's',
+  rootRef,
+  toggleRef,
+  panelRef,
+  focusableSelector: 'input',
 })
 </script>
 
 <template>
-  <div ref="rootRef" class="settings">
+  <div ref="rootRef" class="settings" @keydown="onMenuKeydown">
     <button
+      ref="toggleRef"
       class="settings-toggle"
       type="button"
       :aria-expanded="open"
       aria-haspopup="true"
-      aria-label="Settings"
-      title="Settings"
-      @click="open = !open"
+      aria-keyshortcuts="s"
+      aria-label="Settings (S)"
+      title="Settings (S)"
+      @click="setOpen(!open, true)"
     >
-      ⚙
+      <!-- sliders icon -->
+      <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M4 7h8.5M19.5 7H20" />
+          <path d="M4 12h2.5M13.5 12H20" />
+          <path d="M4 17h10.5" />
+        </g>
+        <g fill="currentColor">
+          <circle cx="16" cy="7" r="2.6" />
+          <circle cx="10" cy="12" r="2.6" />
+          <circle cx="18" cy="17" r="2.6" />
+        </g>
+      </svg>
     </button>
-    <div v-if="open" class="settings-panel" role="group" aria-label="Settings">
+    <div v-if="open" ref="panelRef" class="settings-panel" role="group" aria-label="Settings">
+      <p class="settings-title">Settings <kbd class="kbd-hint">S</kbd></p>
       <label class="settings-row">
         <input v-model="state.muted" type="checkbox" :true-value="false" :false-value="true" />
         <span>Ambient sound</span>

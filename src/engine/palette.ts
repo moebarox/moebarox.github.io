@@ -22,9 +22,13 @@ export const PALETTE = {
   stone: 0xc0b8d8,
   rose: 0xf4b8c1,
   glow: 0xffe9b8,
-  cape: 0x9db8e8,
-  skin: 0xffdfc2,
-  hair: 0x4e4668,
+  bag: 0xd9a066,
+  bagInk: 0x5b3a1e,
+  blushPink: 0xe87461,
+  shirt: 0xc14b30,
+  overalls: 0x4a7396,
+  skin: 0xd98e4a,
+  shoe: 0x8b5a33,
 } as const
 
 export const WORLD = {

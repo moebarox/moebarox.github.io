@@ -3,7 +3,6 @@ import * as THREE from 'three'
 export interface Particles {
   group: THREE.Group
   update(t: number, dt: number, charX: number, charZ: number, charMoving: boolean): void
-  spawnDust(x: number, y: number, z: number): void
   setDensity(full: boolean): void
   setReducedMotion(reduced: boolean): void
 }
@@ -11,7 +10,7 @@ export interface Particles {
 const FIREFLY_COUNT = 90
 const FIREFLY_COUNT_LITE = 28
 
-/** Fireflies/light motes (GPU-drifting), footstep dust puffs, character trail. */
+/** Fireflies/light motes (GPU-drifting) and the character's light-trail. */
 export function createParticles(): Particles {
   const group = new THREE.Group()
 
@@ -69,7 +68,7 @@ export function createParticles(): Particles {
   const fireflies = new THREE.Points(fireflyGeo, fireflyMat)
   group.add(fireflies)
 
-  // --- Sprite pools: dust puffs + trailing light motes.
+  // --- Sprite pool: trailing light motes behind the character.
   const softTex = makeSoftTexture()
   interface PoolSprite {
     sprite: THREE.Sprite
@@ -99,7 +98,6 @@ export function createParticles(): Particles {
     return pool
   }
 
-  const dustPool = makePool(12, 0xf5ead6, THREE.NormalBlending)
   const trailPool = makePool(16, 0xffe9b8, THREE.AdditiveBlending)
 
   function spawn(pool: PoolSprite[], x: number, y: number, z: number, opts: {
@@ -143,7 +141,6 @@ export function createParticles(): Particles {
     update(t, dt, charX, charZ, charMoving) {
       fireflyMat.uniforms.uTime.value = t
       fireflyMat.uniforms.uDrift.value = reduced ? 0 : 1
-      updatePool(dustPool, dt)
       updatePool(trailPool, dt)
       if (charMoving && !reduced) {
         trailTimer -= dt
@@ -157,15 +154,6 @@ export function createParticles(): Particles {
           })
         }
       }
-    },
-    spawnDust(x, y, z) {
-      if (reduced) return
-      spawn(dustPool, x + (Math.random() - 0.5) * 0.2, y + 0.08, z + (Math.random() - 0.5) * 0.2, {
-        maxLife: 0.6,
-        scale: 0.22,
-        rise: 0.35,
-        grow: 0.5,
-      })
     },
     setDensity(full) {
       fireflyMat.uniforms.uCount.value = full ? FIREFLY_COUNT : FIREFLY_COUNT_LITE

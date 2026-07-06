@@ -122,11 +122,13 @@ rect(620, 408, 64, 40, CREAM)
 triangle(652, 410, 44, 26, ROOF)
 rect(644, 424, 14, 24, hex(0x8a6a52))
 
-// character + halo
+// character + halo (paper-bag kid: bag head, overalls)
 glow(560, 440, 34, hex(0xfff0c8), 0.9)
-ellipse(560, 436, 9, 11, hex(0x9db8e8))
-ellipse(560, 424, 8, 8, hex(0xffdfc2))
-ellipse(560, 421, 8, 5, hex(0x4e4668))
+rect(553, 428, 14, 14, hex(0x4a7396))
+rect(551, 412, 18, 15, hex(0xd9a066))
+rect(555, 417, 3, 3, hex(0x5b3a1e))
+rect(562, 417, 3, 3, hex(0x5b3a1e))
+rect(556, 422, 8, 2, hex(0x5b3a1e))
 
 // ---------------------------------------------------------------------------
 // Pixel-font text (5x7)

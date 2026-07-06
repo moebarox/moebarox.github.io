@@ -27,7 +27,9 @@ export const state = reactive({
   activeModal: null as ContentType | null,
   hintVisible: false,
   hasMoved: false,
-  muted: true,
+  // Sound is on by default; the browser's autoplay policy means it actually
+  // starts on the first click/keypress (handled inside the audio system).
+  muted: false,
   reducedMotion: prefersReducedMotion,
   liteMode: likelyLowEnd,
   classicView: false,

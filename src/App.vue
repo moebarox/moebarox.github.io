@@ -90,12 +90,18 @@ function openZone() {
 /** True when the key press targets an interactive element that owns the key. */
 function keyTargetsWidget(e: KeyboardEvent) {
   const el = e.target as HTMLElement | null
-  return Boolean(el?.closest('button, a, input, select, textarea, [role="dialog"]'))
+  if (!el) return false
+  // A menu toggle that is currently *closed* (focus often lands there after
+  // Esc-closing a menu) shouldn't swallow the open-zone keys; our
+  // preventDefault stops the button from activating instead.
+  const toggle = el.closest('.settings-toggle, .jump-toggle')
+  if (toggle?.getAttribute('aria-expanded') === 'false') return false
+  return Boolean(el.closest('button, a, input, select, textarea, [role="dialog"]'))
 }
 
 function onGlobalKeydown(e: KeyboardEvent) {
   if (!showCanvasUi.value || state.activeModal || keyTargetsWidget(e)) return
-  if (e.key === 'Enter' || e.key === 'e' || e.key === 'E') {
+  if (e.key === 'Enter' || e.key === ' ' || e.key === 'e' || e.key === 'E') {
     if (state.currentZone) {
       e.preventDefault()
       openZone()

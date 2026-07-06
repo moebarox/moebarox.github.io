@@ -420,16 +420,34 @@ html.game-active .classic {
   z-index: 40;
 }
 
+.ui-icon {
+  width: 1.35rem;
+  height: 1.35rem;
+  display: block;
+  flex: none;
+}
+
 .settings-toggle {
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 2.9rem;
+  height: 2.9rem;
   border-radius: 50%;
   border: none;
   background: rgba(255, 250, 243, 0.9);
   color: var(--ink);
-  font-size: 1.25rem;
   cursor: pointer;
   box-shadow: var(--shadow);
+  display: grid;
+  place-items: center;
+}
+
+.settings-toggle:hover {
+  background: var(--paper);
+}
+
+.settings-title {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+  font-size: 0.95rem;
 }
 
 .settings-panel {
@@ -471,14 +489,21 @@ html.game-active .classic {
 .jump-toggle {
   font: inherit;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   background: rgba(255, 250, 243, 0.9);
   color: var(--ink);
   border: none;
   border-radius: 999px;
-  padding: 0.5rem 1rem;
+  padding: 0.6rem 1.1rem;
   cursor: pointer;
   box-shadow: var(--shadow);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.jump-toggle:hover {
+  background: var(--paper);
 }
 
 .jump-list {

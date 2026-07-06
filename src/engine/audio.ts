@@ -1,12 +1,13 @@
 /**
- * Fully generative ambient audio — no audio files to download. A soft pad of
- * detuned oscillators, occasional pentatonic chimes, filtered-noise footsteps.
- * Nothing is created until the user unmutes (sound is off by default, per
- * browser autoplay norms), so this costs zero until opted into.
+ * Fully generative ambient audio — no audio files to download. A relaxing
+ * lo-fi meadow: a mellow low-passed pad, breathing wind, occasional bird
+ * chirps, and a rare soft chime. Sound is on by default; the AudioContext
+ * can only start after the first user gesture (browser autoplay policy), so
+ * playback begins on the first click/keypress. It suspends whenever the tab
+ * loses visibility.
  */
 export interface AudioSystem {
   setMuted(muted: boolean): void
-  footstep(): void
   ui(kind: 'open' | 'close'): void
   dispose(): void
 }
@@ -16,130 +17,220 @@ const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0]
 export function createAudio(): AudioSystem {
   let ctx: AudioContext | null = null
   let master: GainNode | null = null
-  let chimeTimer: ReturnType<typeof setTimeout> | null = null
-  let muted = true
+  const timers: ReturnType<typeof setTimeout>[] = []
+  let muted = false
+  let disposed = false
+
+  function resumeOnGesture() {
+    const resume = () => {
+      if (ctx && !muted && !document.hidden) void ctx.resume()
+    }
+    window.addEventListener('pointerdown', resume, { once: true })
+    window.addEventListener('keydown', resume, { once: true })
+  }
+
+  function onVisibility() {
+    if (!ctx) return
+    if (document.hidden) {
+      void ctx.suspend()
+    } else if (!muted) {
+      void ctx.resume()
+    }
+  }
 
   function ensureContext() {
-    if (ctx) return
+    if (ctx || disposed) return
     ctx = new AudioContext()
     master = ctx.createGain()
     master.gain.value = 0
     master.connect(ctx.destination)
 
-    // Ambient pad: two slow detuned oscillators through a gentle lowpass.
-    const pad = ctx.createGain()
-    pad.gain.value = 0.05
-    const filter = ctx.createBiquadFilter()
+    buildPad(ctx, master)
+    buildWind(ctx, master)
+    scheduleBirds()
+    scheduleChimes()
+
+    document.addEventListener('visibilitychange', onVisibility)
+    if (ctx.state === 'suspended') resumeOnGesture()
+  }
+
+  // --- mellow lo-fi pad ------------------------------------------------------
+  function buildPad(ac: AudioContext, out: GainNode) {
+    const pad = ac.createGain()
+    pad.gain.value = 0.035
+    const filter = ac.createBiquadFilter()
     filter.type = 'lowpass'
-    filter.frequency.value = 420
+    filter.frequency.value = 320
+    filter.Q.value = 0.4
     for (const [freq, detune] of [
-      [130.81, 0],
-      [196.0, 4],
-      [261.63, -3],
+      [130.81, 0], // C3
+      [164.81, -4], // E3
+      [196.0, 5], // G3
     ]) {
-      const osc = ctx.createOscillator()
-      osc.type = 'sine'
+      const osc = ac.createOscillator()
+      osc.type = 'triangle'
       osc.frequency.value = freq
       osc.detune.value = detune
       osc.connect(filter)
       osc.start()
     }
     filter.connect(pad)
-    pad.connect(master)
+    pad.connect(out)
 
     // Slow swell so the pad breathes.
-    const lfo = ctx.createOscillator()
-    lfo.frequency.value = 0.05
-    const lfoGain = ctx.createGain()
-    lfoGain.gain.value = 0.02
+    const lfo = ac.createOscillator()
+    lfo.frequency.value = 0.045
+    const lfoGain = ac.createGain()
+    lfoGain.gain.value = 0.015
     lfo.connect(lfoGain)
     lfoGain.connect(pad.gain)
     lfo.start()
-
-    scheduleChime()
   }
 
-  function scheduleChime() {
-    chimeTimer = setTimeout(() => {
-      if (ctx && !muted) {
-        const note = PENTATONIC[Math.floor(Math.random() * PENTATONIC.length)]
-        pluck(note, 0.035, 2.4)
-      }
-      scheduleChime()
-    }, 4500 + Math.random() * 6500)
+  // --- wind: looping noise through a slowly wandering lowpass ---------------
+  function buildWind(ac: AudioContext, out: GainNode) {
+    const seconds = 4
+    const buffer = ac.createBuffer(1, ac.sampleRate * seconds, ac.sampleRate)
+    const data = buffer.getChannelData(0)
+    let last = 0
+    for (let i = 0; i < data.length; i++) {
+      // cheap pink-ish noise (one-pole low-passed white)
+      last = last * 0.97 + (Math.random() * 2 - 1) * 0.03
+      data[i] = last * 8
+    }
+    const src = ac.createBufferSource()
+    src.buffer = buffer
+    src.loop = true
+
+    const filter = ac.createBiquadFilter()
+    filter.type = 'lowpass'
+    filter.frequency.value = 480
+    filter.Q.value = 0.6
+    const gain = ac.createGain()
+    gain.gain.value = 0.035
+
+    // Gusts: modulate both cutoff and gain very slowly.
+    const gustLfo = ac.createOscillator()
+    gustLfo.frequency.value = 0.06
+    const toFreq = ac.createGain()
+    toFreq.gain.value = 220
+    gustLfo.connect(toFreq)
+    toFreq.connect(filter.frequency)
+    const toGain = ac.createGain()
+    toGain.gain.value = 0.018
+    gustLfo.connect(toGain)
+    toGain.connect(gain.gain)
+    gustLfo.start()
+
+    src.connect(filter)
+    filter.connect(gain)
+    gain.connect(out)
+    src.start()
   }
 
+  // --- birds: short frequency-swept blips in little phrases -----------------
+  function chirp(startAt: number, basePan: number) {
+    if (!ctx || !master) return
+    const t = ctx.currentTime + startAt
+    const f0 = 2500 + Math.random() * 1300
+    const osc = ctx.createOscillator()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(f0, t)
+    osc.frequency.exponentialRampToValueAtTime(f0 * (1.25 + Math.random() * 0.35), t + 0.045)
+    osc.frequency.exponentialRampToValueAtTime(f0 * 0.9, t + 0.09 + Math.random() * 0.05)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(0.02 + Math.random() * 0.012, t + 0.015)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13)
+    const pan = ctx.createStereoPanner()
+    pan.pan.value = basePan
+    osc.connect(g)
+    g.connect(pan)
+    pan.connect(master)
+    osc.start(t)
+    osc.stop(t + 0.16)
+  }
+
+  function scheduleBirds() {
+    const timer = setTimeout(
+      () => {
+        if (ctx && !muted && !document.hidden) {
+          const pan = (Math.random() - 0.5) * 1.4
+          const n = 2 + Math.floor(Math.random() * 4)
+          let at = 0
+          for (let i = 0; i < n; i++) {
+            chirp(at, pan)
+            at += 0.11 + Math.random() * 0.14
+          }
+        }
+        scheduleBirds()
+      },
+      4000 + Math.random() * 9000,
+    )
+    timers.push(timer)
+  }
+
+  // --- rare soft chime (lo-fi melodic touch) ---------------------------------
   function pluck(freq: number, gain: number, decay: number) {
     if (!ctx || !master) return
     const t = ctx.currentTime
     const osc = ctx.createOscillator()
     osc.type = 'triangle'
     osc.frequency.value = freq
+    const filter = ctx.createBiquadFilter()
+    filter.type = 'lowpass'
+    filter.frequency.value = 1800
     const g = ctx.createGain()
     g.gain.setValueAtTime(gain, t)
     g.gain.exponentialRampToValueAtTime(0.0001, t + decay)
     const pan = ctx.createStereoPanner()
     pan.pan.value = (Math.random() - 0.5) * 0.8
-    osc.connect(g)
+    osc.connect(filter)
+    filter.connect(g)
     g.connect(pan)
     pan.connect(master)
     osc.start(t)
     osc.stop(t + decay)
   }
 
-  function noiseBurst(duration: number, freq: number, gain: number) {
-    if (!ctx || !master) return
-    const t = ctx.currentTime
-    const buffer = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate)
-    const data = buffer.getChannelData(0)
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
-    const src = ctx.createBufferSource()
-    src.buffer = buffer
-    const filter = ctx.createBiquadFilter()
-    filter.type = 'bandpass'
-    filter.frequency.value = freq
-    filter.Q.value = 1.2
-    const g = ctx.createGain()
-    g.gain.setValueAtTime(gain, t)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + duration)
-    src.connect(filter)
-    filter.connect(g)
-    g.connect(master)
-    src.start(t)
+  function scheduleChimes() {
+    const timer = setTimeout(
+      () => {
+        if (ctx && !muted && !document.hidden) {
+          pluck(PENTATONIC[Math.floor(Math.random() * PENTATONIC.length)], 0.02, 2.8)
+        }
+        scheduleChimes()
+      },
+      9000 + Math.random() * 10000,
+    )
+    timers.push(timer)
   }
-
-  let lastStep = 0
 
   return {
     setMuted(m) {
       muted = m
       if (!m) {
         ensureContext()
-        void ctx!.resume()
+        if (!document.hidden) void ctx!.resume()
       }
       if (master && ctx) {
         master.gain.cancelScheduledValues(ctx.currentTime)
-        master.gain.linearRampToValueAtTime(m ? 0 : 1, ctx.currentTime + 0.6)
+        master.gain.linearRampToValueAtTime(m ? 0 : 1, ctx.currentTime + 0.8)
       }
-    },
-    footstep() {
-      if (muted || !ctx) return
-      const now = ctx.currentTime
-      if (now - lastStep < 0.12) return
-      lastStep = now
-      noiseBurst(0.07, 900 + Math.random() * 300, 0.04)
     },
     ui(kind) {
       if (muted || !ctx) return
       if (kind === 'open') {
-        pluck(659.25, 0.05, 0.8)
-        pluck(987.77, 0.04, 1.0)
+        pluck(659.25, 0.04, 0.8)
+        pluck(987.77, 0.03, 1.0)
       } else {
-        pluck(587.33, 0.04, 0.7)
+        pluck(587.33, 0.03, 0.7)
       }
     },
     dispose() {
-      if (chimeTimer) clearTimeout(chimeTimer)
+      disposed = true
+      for (const t of timers) clearTimeout(t)
+      document.removeEventListener('visibilitychange', onVisibility)
       void ctx?.close()
       ctx = null
     },

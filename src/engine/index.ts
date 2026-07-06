@@ -57,11 +57,6 @@ export function createEngine(opts: EngineOptions): Engine {
   scene.add(particles.group)
   const audio = createAudio()
 
-  character.onStep = () => {
-    particles.spawnDust(character.position.x, character.position.y, character.position.z)
-    audio.footstep()
-  }
-
   // --- Quality ----------------------------------------------------------------
   let postfx: PostFx | null = null
 

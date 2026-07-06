@@ -63,9 +63,12 @@ from shared links (LinkedIn, GitHub, X).
   not open-world) with distinct biomes/zones per content category (e.g., a "library"
   hut for Resume, a "gallery" for Projects, a "signpost/mailbox" for Contact, a
   "shrine" for About/Skills).
-- **Character:** a simple, low-poly/toon-shaded avatar with idle, walk, and
-  "arrive-at-poi" animations; leaves a soft particle trail (dust, fireflies, or
-  light motes) while moving.
+- **Character:** a minimal toon-shaded "paper-bag kid" — a smiley
+  pixel-faced bag-box head sitting straight on an overalls body (no neck),
+  with small detached floating hands and shoes (no arms/legs). It walks with
+  a bouncy step cycle whose amplitude follows the eased movement speed, plus
+  idle-bob and "arrive-at-poi" hop animations, leaving a soft trail of light
+  motes while moving.
 - **Ambient effects:** drifting particles (pollen/fireflies), swaying foliage,
   floating light orbs, subtle cloud shadows moving across terrain, distant parallax
   scenery.
@@ -77,15 +80,17 @@ from shared links (LinkedIn, GitHub, X).
 ## 6. Core Experience & Mechanics
 
 ### 6.1 Character Movement
-- The character continuously moves toward the current cursor/pointer position at a
-  fixed speed (not an instant teleport), rotating to face the direction of travel.
-- Movement is constrained by a collision layer: obstacles (trees, rocks, buildings,
-  water) block the character; the character slides along obstacle edges rather than
-  stopping dead, so movement feels fluid.
+- The character continuously walks toward the current cursor/pointer position with
+  a **tweened speed** — easing in from rest and easing out on arrival — rotating
+  smoothly to face the direction of travel (reduced-motion keeps movement direct).
+- Props (trees, rocks, buildings) do **not** block the character — it passes
+  through them so movement never snags. The only movement constraint is the
+  island's shoreline (a walkable-disc boundary).
+- Hovering any UI control (menus, prompts, settings) halts the character in place,
+  so pointing at buttons never steers the walk.
 - On touch devices, tapping/dragging sets a target point the character walks toward
-  (since there is no persistent cursor); movement uses the same steering + collision
-  logic.
-- Idle animation plays when the pointer is stationary or off-canvas for > ~1.5s.
+  (since there is no persistent cursor); movement uses the same steering logic.
+- Idle float animation plays whenever the character has no travel target.
 
 ### 6.2 Camera System
 - Camera follows the character with smoothed (lerped/damped) tracking — no rigid
@@ -101,35 +106,43 @@ from shared links (LinkedIn, GitHub, X).
   entry (see §7 Content Model).
 - Visual language: dashed animated border decal + ambient glow + label/icon that
   appears on proximity or hover.
-- Trigger: walking the character into the hotspot area (or clicking/tapping the
-  hotspot directly, functioning as a fast-travel shortcut) opens a modal with that
-  content.
+- Trigger: content opens **on demand, never by surprise**. Standing inside a
+  hotspot shows an "Open <section>" prompt; pressing <kbd>Enter</kbd>,
+  <kbd>Space</kbd>, or <kbd>E</kbd> (or tapping/clicking the prompt) opens the
+  modal. Clicking/tapping a hotspot on the map fast-travels the character to it.
 - Modal close returns focus to the world exactly where the character stood; character
   does not move while a modal is open.
 - Hotspots are reachable in any order; no required sequence or gating.
 
 ### 6.4 Minimal UI
 - No persistent HUD, health bars, or menus. On-canvas UI is limited to:
-  - A small, unobtrusive legend/hint shown at the start of each visit ("Move your
-    cursor to explore") that fades out automatically once the character first
-    moves. Since no client storage is used, the hint simply reappears each fresh
-    page load rather than being permanently dismissed.
-  - A single settings affordance (small corner icon) for: mute/unmute ambient audio,
-    reduce motion toggle, and "low-power/2D mode" fallback switch.
-  - A minimal compass/breadcrumb only if needed for orientation on larger maps
-    (defer unless testing shows it's necessary).
+  - A small, unobtrusive legend/hint shown at the start of each visit (pointer- or
+    touch-appropriate wording) that fades out automatically once the character
+    first moves. Since no client storage is used, the hint simply reappears each
+    fresh page load rather than being permanently dismissed.
+  - A settings affordance (corner icon button, <kbd>S</kbd>) with: ambient-audio
+    toggle, reduce-motion toggle, low-power mode, and classic-view switch.
+  - A "Sections" menu (corner button, <kbd>M</kbd>) listing every hotspot for
+    fast travel + direct open — this is also the keyboard/non-pointer path.
+  - An "Open <section>" prompt while standing inside a hotspot (see §6.3).
+- Keyboard shortcuts: <kbd>M</kbd> Sections menu, <kbd>S</kbd> settings,
+  <kbd>↑</kbd>/<kbd>↓</kbd> navigate open menus, <kbd>Enter</kbd> select,
+  <kbd>Enter</kbd>/<kbd>Space</kbd>/<kbd>E</kbd> open hotspot content,
+  <kbd>Esc</kbd> close menus/modals/previews.
 - All portfolio content itself renders in clean, minimal modal chrome (no extra
   chrome/branding competing with the 3D scene).
 
 ### 6.5 Effects & Interactivity Polish
 - Ambient particle systems (fireflies/pollen), wind-driven foliage shaders, water
   shimmer, soft cloud shadow pass.
-- Footstep dust puffs and a fading light-trail behind the character.
+- A fading light-mote trail behind the walking character.
 - Hotspot "breathing" glow (slow opacity/scale pulse) to draw the eye without being
   distracting.
-- Ambient looping background audio (optional, muted by default per browser autoplay
-  norms) + soft UI/footstep sfx, respecting the mute toggle and
-  `prefers-reduced-motion`/reduced-audio intent.
+- Fully **generative** ambient audio (WebAudio, no audio files): a relaxing lo-fi
+  meadow — mellow low-passed pad, breathing wind, occasional bird-chirp phrases,
+  rare soft chimes — plus soft UI sfx. Sound is **on by default** (it starts on
+  the first user gesture per browser autoplay policy), pauses automatically when
+  the tab is hidden, and respects the settings mute toggle.
 - Day-to-dusk gentle lighting drift over time for atmosphere (very subtle, non-
   distracting).
 
@@ -169,11 +182,13 @@ or skill should never require touching Three.js/scene logic.
 
 ## 8. Technical Architecture
 
-- **Rendering:** Three.js via **TresJS** (`@tresjs/core`), the Vue 3 renderer for
-  Three.js, with `@tresjs/cientos` for helpers (camera controls, loaders,
-  environment) and post-processing (`@tresjs/post-processing` or a custom
-  `EffectComposer` wrapper) for the tilt-shift/depth-of-field, bloom, and color
-  grading passes.
+- **Rendering:** Three.js used directly behind a small typed `Engine` interface
+  (the app shell only imports types; the engine module is dynamically imported
+  after first paint), with a custom `EffectComposer` chain for the
+  tilt-shift/depth-of-field, bloom, and color grading passes. All world art is
+  procedural low-poly (primitives + vertex colors + canvas textures) — no model
+  or texture downloads. (TresJS was considered and skipped: going direct kept
+  the dependency count and entry bundle smaller.)
 - **App shell:** Vue 3 (Composition API) + TypeScript + Vite (fast dev/build, easy
   static output, first-class GitHub Pages deployment).
 - **State management:** lightweight client state (e.g., Pinia, or plain
@@ -249,9 +264,10 @@ parallel, crawlable representation:
 - Respect `prefers-reduced-motion`: disable camera easing, particle drift, and
   auto-playing ambient animation; keep character movement direct/instant instead of
   eased.
-- Keyboard/non-pointer path: all hotspots are also reachable via a simple
-  keyboard-navigable list or tab order (e.g., a hidden "Jump to section" menu) so
-  the experience isn't pointer-only.
+- Keyboard/non-pointer path: all hotspots are reachable via the Sections menu
+  (<kbd>M</kbd>, arrow-key navigable), settings via <kbd>S</kbd>, and in-zone
+  content opens with <kbd>Enter</kbd>/<kbd>Space</kbd>/<kbd>E</kbd> — the
+  experience isn't pointer-only.
 - Color contrast within modals meets WCAG AA regardless of the ambient game palette.
 - WebGL-unavailable detection: gracefully degrade to the static/2D fallback
   automatically rather than showing a broken canvas.
@@ -269,7 +285,8 @@ parallel, crawlable representation:
 
 - About / bio
 - Resume (downloadable PDF + structured on-page summary: experience, education)
-- Projects (title, description, tech stack, links, screenshots — extensible list)
+- Projects (title, description, tech stack, cover image, and optional per-item
+  actions — live demo, source, image preview/lightbox — extensible list)
 - Skills (categorized list, easy to extend)
 - Contact (email, social links; no backend form — `mailto:` or links to
   LinkedIn/GitHub/etc.)
@@ -305,3 +322,28 @@ parallel, crawlable representation:
   costly later.
 - **Map scope:** need to decide final map size/zone count so the milestone 2 "camera
   bounds" logic has a concrete target to build against.
+
+## 16. Implementation Status (as of 2026-07-07)
+
+All milestones (§14) are implemented and deployed from `main` via GitHub
+Actions. Notable decisions and deviations from the original spec, reflected in
+the sections above:
+
+- **Three.js direct** instead of TresJS (§8) — smaller bundle, custom
+  `EffectComposer` for tilt-shift + bloom + grade.
+- **Opt-in content opening** (§6.3) — hotspots show an "Open" prompt instead of
+  auto-opening; Enter/Space/E or tap confirms.
+- **No obstacle collision** (§6.1) — the character walks through props; only
+  the shoreline bounds movement. Movement speed is tweened (ease-in/ease-out).
+- **Paper-bag-kid character** (§5) — minimal bag-head figure with detached
+  hands/shoes and a speed-scaled walk cycle; movement speed itself is
+  tweened so steps ramp smoothly.
+- **Audio on by default** (§6.5) — generative lo-fi meadow (pad/wind/birds);
+  starts on first gesture, suspends on hidden tab, mutable in settings.
+- **Keyboard shortcuts** (§6.4) — M/S menus with arrow navigation,
+  Enter/Space/E to open, Esc to close.
+- **Projects content model** (§7/§13) — `actions` per project (`demo`,
+  `source`, `preview`, `link`), all optional; covers render in the modal and
+  the semantic fallback; `preview` opens an in-modal lightbox.
+- Verified: LCP ≈ 0.4 s (semantic text element) and CLS 0 under 4× CPU +
+  slow-4G throttling; full content available with JS disabled.

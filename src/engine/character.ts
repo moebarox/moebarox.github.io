@@ -14,46 +14,62 @@ export interface Character {
   update(t: number, dt: number, reducedMotion: boolean): void
   /** Little celebratory hop when arriving at a point of interest. */
   hop(): void
-  onStep: (() => void) | null
 }
 
 export function createCharacter(): Character {
   const group = new THREE.Group()
 
-  // Chibi wanderer: cape cone + big head + hood, Sky-child proportions.
-  const cape = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.95, 12), toon(PALETTE.cape))
-  cape.position.y = 0.55
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 20, 16), toon(PALETTE.skin))
-  head.position.y = 1.2
-  const hood = new THREE.Mesh(
-    new THREE.SphereGeometry(0.37, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.55),
-    toon(PALETTE.hair),
+  // Minimal paper-bag kid: a smiley bag-box head floating right on the body
+  // (no neck), overalls torso, and detached floating hands and shoes —
+  // no arms or legs connecting them.
+  const bagMats = [
+    toon(PALETTE.bag), // +x
+    toon(PALETTE.bag), // -x
+    toon(PALETTE.bag), // +y
+    toon(PALETTE.bag), // -y
+    (() => {
+      const m = toon(0xffffff)
+      m.map = makeFaceTexture()
+      return m
+    })(), // +z — the face
+    toon(PALETTE.bag), // -z
+  ]
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 0.5), bagMats)
+  head.position.y = 1.14
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.46, 0.32), toon(PALETTE.overalls))
+  torso.position.y = 0.52
+  const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.36), toon(PALETTE.shirt))
+  shoulders.position.y = 0.78
+  const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.34), toon(PALETTE.overalls))
+  strapL.position.set(-0.16, 0.78, 0)
+  const strapR = strapL.clone()
+  strapR.position.x = 0.16
+  const patch = new THREE.Mesh(
+    new THREE.BoxGeometry(0.14, 0.12, 0.02),
+    new THREE.MeshBasicMaterial({ color: 0xf2e2b8 }),
   )
-  hood.position.y = 1.24
-  const eyeGeo = new THREE.SphereGeometry(0.045, 8, 6)
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x2e2840 })
-  const eyeL = new THREE.Mesh(eyeGeo, eyeMat)
-  eyeL.position.set(-0.12, 1.2, 0.3)
-  const eyeR = eyeL.clone()
-  eyeR.position.x = 0.12
-  const blushMat = new THREE.MeshBasicMaterial({ color: 0xf4a8a8 })
-  const blushGeo = new THREE.SphereGeometry(0.035, 8, 6)
-  const blushL = new THREE.Mesh(blushGeo, blushMat)
-  blushL.position.set(-0.2, 1.12, 0.26)
-  const blushR = blushL.clone()
-  blushR.position.x = 0.2
-  const footGeo = new THREE.SphereGeometry(0.11, 10, 8)
-  const footMat = toon(PALETTE.hair)
-  const footL = new THREE.Mesh(footGeo, footMat)
-  footL.position.set(-0.14, 0.08, 0)
-  const footR = new THREE.Mesh(footGeo, footMat)
-  footR.position.set(0.14, 0.08, 0)
+  patch.position.set(0.1, 0.56, 0.17)
+
+  const handGeo = new THREE.SphereGeometry(0.09, 10, 8)
+  const handMat = toon(PALETTE.skin)
+  const handL = new THREE.Mesh(handGeo, handMat)
+  handL.position.set(-0.38, 0.5, 0)
+  const handR = new THREE.Mesh(handGeo, handMat)
+  handR.position.set(0.38, 0.5, 0)
+
+  const shoeGeo = new THREE.BoxGeometry(0.17, 0.12, 0.28)
+  const shoeMat = toon(PALETTE.shoe)
+  const shoeL = new THREE.Mesh(shoeGeo, shoeMat)
+  shoeL.position.set(-0.14, 0.06, 0.02)
+  const shoeR = new THREE.Mesh(shoeGeo, shoeMat)
+  shoeR.position.set(0.14, 0.06, 0.02)
 
   const body = new THREE.Group()
-  body.add(cape, head, hood, eyeL, eyeR, blushL, blushR)
-  group.add(body, footL, footR)
+  body.add(head, torso, shoulders, strapL, strapR, patch, handL, handR)
+  group.add(body, shoeL, shoeR)
 
-  // Soft light halo under the character (Sky-style glow).
+  // Soft light halo under the character (keeps the dreamy island glow).
   const haloTex = makeHaloTexture()
   const halo = new THREE.Sprite(
     new THREE.SpriteMaterial({
@@ -78,14 +94,12 @@ export function createCharacter(): Character {
   let heading = 0
   let speed = 0 // current speed, tweened toward the desired speed
   let hopT = -1
-  let stepPhasePrev = 0
   let walkPhase = 0
 
   const self: Character = {
     group,
     position,
     moving: false,
-    onStep: null,
     setTarget(x, z) {
       // Clamp targets to the walkable disc so the shoreline stays a wall.
       const r = Math.hypot(x, z)
@@ -138,30 +152,33 @@ export function createCharacter(): Character {
       group.position.copy(position)
       group.rotation.y = heading
 
-      // Procedural animation — amplitude scales with the tweened speed so the
-      // walk cycle ramps up/down instead of snapping.
+      // Walk cycle — amplitude follows the tweened speed, so steps fade in
+      // and out smoothly with the movement easing.
       const speedK = Math.min(1, speed / WORLD.walkSpeed)
-      const walkAmp = reducedMotion ? 0 : speedK
-      if (self.moving || speedK > 0.05) {
-        walkPhase += dt * 11 * Math.max(speedK, 0.2)
-        body.position.y = Math.abs(Math.sin(walkPhase)) * 0.07 * walkAmp
-        body.rotation.x = 0.1 * walkAmp
-        footL.position.z = Math.sin(walkPhase) * 0.16 * walkAmp
-        footR.position.z = -Math.sin(walkPhase) * 0.16 * walkAmp
-        footL.position.y = 0.08 + Math.max(0, Math.sin(walkPhase)) * 0.09 * walkAmp
-        footR.position.y = 0.08 + Math.max(0, -Math.sin(walkPhase)) * 0.09 * walkAmp
-        // Footstep event on each foot-fall (phase wrap).
-        const stepPhase = Math.floor(walkPhase / Math.PI)
-        if (stepPhase !== stepPhasePrev && speedK > 0.3) {
-          stepPhasePrev = stepPhase
-          self.onStep?.()
-        }
+      const anim = reducedMotion ? 0 : 1
+      const amp = speedK * anim
+      if (amp > 0.03) {
+        walkPhase += dt * 11 * Math.max(speedK, 0.25)
+        const swing = Math.sin(walkPhase)
+        body.position.y = Math.abs(swing) * 0.08 * amp
+        body.rotation.x = 0.09 * amp
+        head.rotation.z = Math.sin(walkPhase * 0.5) * 0.05 * amp
+        shoeL.position.z = 0.02 + swing * 0.17 * amp
+        shoeR.position.z = 0.02 - swing * 0.17 * amp
+        shoeL.position.y = 0.06 + Math.max(0, swing) * 0.1 * amp
+        shoeR.position.y = 0.06 + Math.max(0, -swing) * 0.1 * amp
+        // detached hands swing opposite the feet
+        handL.position.z = -swing * 0.12 * amp
+        handR.position.z = swing * 0.12 * amp
       } else {
         const idle = reducedMotion ? 0 : Math.sin(t * 2) * 0.03
         body.position.y = idle
         body.rotation.x = 0
-        footL.position.set(-0.14, 0.08, 0)
-        footR.position.set(0.14, 0.08, 0)
+        head.rotation.z = reducedMotion ? 0 : Math.sin(t * 1.3) * 0.02
+        shoeL.position.set(-0.14, 0.06, 0.02)
+        shoeR.position.set(0.14, 0.06, 0.02)
+        handL.position.set(-0.38, 0.5 + idle * 0.5, 0)
+        handR.position.set(0.38, 0.5 + idle * 0.5, 0)
       }
 
       if (hopT >= 0) {
@@ -169,7 +186,7 @@ export function createCharacter(): Character {
         if (hopT >= 1) {
           hopT = -1
         } else {
-          body.position.y += Math.sin(hopT * Math.PI) * 0.35 * (reducedMotion ? 0 : 1)
+          body.position.y += Math.sin(hopT * Math.PI) * 0.35 * anim
         }
       }
 
@@ -177,6 +194,47 @@ export function createCharacter(): Character {
     },
   }
   return self
+}
+
+/** The bag's smiley face, drawn in chunky pixels (reference: paper-bag kid). */
+function makeFaceTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = c.height = 64
+  const ctx = c.getContext('2d')!
+  const px = (x: number, y: number, w: number, h: number) => ctx.fillRect(x, y, w, h)
+
+  ctx.fillStyle = `#${PALETTE.bag.toString(16).padStart(6, '0')}`
+  px(0, 0, 64, 64)
+
+  ctx.fillStyle = `#${PALETTE.bagInk.toString(16).padStart(6, '0')}`
+  // eyebrows (gentle arcs)
+  px(14, 16, 4, 3)
+  px(17, 14, 8, 3)
+  px(24, 16, 4, 3)
+  px(36, 16, 4, 3)
+  px(39, 14, 8, 3)
+  px(46, 16, 4, 3)
+  // left eye: open dot
+  px(18, 26, 6, 7)
+  // right eye: happy closed arc (^)
+  px(39, 29, 3, 3)
+  px(42, 26, 4, 3)
+  px(45, 29, 3, 3)
+  // smile (wide U)
+  px(18, 38, 3, 4)
+  px(21, 42, 3, 3)
+  px(24, 45, 16, 3)
+  px(40, 42, 3, 3)
+  px(43, 38, 3, 4)
+  // blush
+  ctx.fillStyle = `#${PALETTE.blushPink.toString(16).padStart(6, '0')}`
+  px(8, 34, 7, 5)
+  px(49, 34, 7, 5)
+
+  const tex = new THREE.CanvasTexture(c)
+  tex.magFilter = THREE.NearestFilter // keep the pixel-art crispness
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
 }
 
 function makeHaloTexture(): THREE.CanvasTexture {
