@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { closeModal, openModal, state } from './state'
 import { contentTypes, type ContentType } from './content/schema'
-import { hotspots } from './content'
+import { hotspots, sectionTitles } from './content'
 import type { Engine } from './engine/types'
 import LoadingScreen from './components/LoadingScreen.vue'
 import HintOverlay from './components/HintOverlay.vue'
@@ -46,11 +46,8 @@ async function bootEngine() {
           state.hasMoved = true
           state.hintVisible = false
         },
-        onEnterHotspot(h) {
-          if (!state.activeModal) {
-            engine?.playUiSound('open')
-            openModal(h.contentType)
-          }
+        onZoneChange(h) {
+          state.currentZone = h
         },
         onNearHotspot(label) {
           state.nearHotspotLabel = label
@@ -73,6 +70,8 @@ function teardownEngine() {
   engine = null
   state.engineStatus = 'boot'
   state.hintVisible = false
+  state.currentZone = null
+  state.nearHotspotLabel = null
 }
 
 function onJump(type: ContentType) {
@@ -80,6 +79,28 @@ function onJump(type: ContentType) {
   if (h) engine?.travelTo(h.id)
   engine?.playUiSound('open')
   openModal(type)
+}
+
+function openZone() {
+  if (!state.currentZone || state.activeModal) return
+  engine?.playUiSound('open')
+  openModal(state.currentZone.contentType)
+}
+
+/** True when the key press targets an interactive element that owns the key. */
+function keyTargetsWidget(e: KeyboardEvent) {
+  const el = e.target as HTMLElement | null
+  return Boolean(el?.closest('button, a, input, select, textarea, [role="dialog"]'))
+}
+
+function onGlobalKeydown(e: KeyboardEvent) {
+  if (!showCanvasUi.value || state.activeModal || keyTargetsWidget(e)) return
+  if (e.key === 'Enter' || e.key === 'e' || e.key === 'E') {
+    if (state.currentZone) {
+      e.preventDefault()
+      openZone()
+    }
+  }
 }
 
 function onCloseModal() {
@@ -130,6 +151,7 @@ function onHashChange() {
 onMounted(() => {
   applyHash()
   window.addEventListener('hashchange', onHashChange)
+  window.addEventListener('keydown', onGlobalKeydown)
 
   // Reveal the "Enter the island" affordance inside the classic view (it is
   // meaningless without JS, so it ships hidden).
@@ -148,6 +170,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('hashchange', onHashChange)
+  window.removeEventListener('keydown', onGlobalKeydown)
   teardownEngine()
 })
 </script>
@@ -160,9 +183,21 @@ onUnmounted(() => {
       </div>
       <LoadingScreen v-if="state.engineStatus === 'loading' || state.engineStatus === 'boot'" />
       <HintOverlay v-if="showCanvasUi && state.hintVisible" />
-      <p v-if="showCanvasUi && state.nearHotspotLabel && !state.activeModal" class="near-label" aria-hidden="true">
+      <p
+        v-if="showCanvasUi && state.nearHotspotLabel && !state.currentZone && !state.activeModal"
+        class="near-label"
+        aria-hidden="true"
+      >
         {{ state.nearHotspotLabel }}
       </p>
+      <button
+        v-if="showCanvasUi && state.currentZone && !state.activeModal"
+        class="zone-prompt"
+        type="button"
+        @click="openZone"
+      >
+        Open {{ sectionTitles[state.currentZone.contentType] }} <kbd>⏎</kbd>
+      </button>
       <JumpMenu v-if="showCanvasUi" @jump="onJump" />
     </template>
 

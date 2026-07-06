@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { PALETTE, WORLD } from './palette'
 import { toon } from './materials'
-import { terrainHeight, type Collider } from './world'
+import { terrainHeight } from './world'
 
 export interface Character {
   group: THREE.Group
@@ -9,13 +9,15 @@ export interface Character {
   /** True while actually moving this frame. */
   moving: boolean
   setTarget(x: number, z: number): void
+  /** Ease to a halt where it stands (e.g. the pointer moved onto UI). */
+  stop(): void
   update(t: number, dt: number, reducedMotion: boolean): void
   /** Little celebratory hop when arriving at a point of interest. */
   hop(): void
   onStep: (() => void) | null
 }
 
-export function createCharacter(colliders: Collider[]): Character {
+export function createCharacter(): Character {
   const group = new THREE.Group()
 
   // Chibi wanderer: cape cone + big head + hood, Sky-child proportions.
@@ -74,8 +76,10 @@ export function createCharacter(colliders: Collider[]): Character {
   const position = new THREE.Vector3(0, 0, 4)
   const target = new THREE.Vector2(0, 4)
   let heading = 0
+  let speed = 0 // current speed, tweened toward the desired speed
   let hopT = -1
   let stepPhasePrev = 0
+  let walkPhase = 0
 
   const self: Character = {
     group,
@@ -91,6 +95,9 @@ export function createCharacter(colliders: Collider[]): Character {
       }
       target.set(x, z)
     },
+    stop() {
+      target.set(position.x, position.z)
+    },
     hop() {
       hopT = 0
     },
@@ -98,25 +105,18 @@ export function createCharacter(colliders: Collider[]): Character {
       const dx = target.x - position.x
       const dz = target.y - position.z
       const dist = Math.hypot(dx, dz)
-      self.moving = dist > 0.35
+      self.moving = dist > 0.3
+
+      // Tweened speed: ease in from rest, ease out on approach. Reduced
+      // motion keeps movement direct/constant instead of eased.
+      const desiredSpeed = self.moving ? Math.min(WORLD.walkSpeed, dist * 3.5) : 0
+      speed = reducedMotion ? desiredSpeed : THREE.MathUtils.damp(speed, desiredSpeed, 7, dt)
 
       if (self.moving) {
-        const step = Math.min(WORLD.walkSpeed * dt, dist)
+        const step = Math.min(speed * dt, dist)
         position.x += (dx / dist) * step
         position.z += (dz / dist) * step
 
-        // Circle colliders: push out; the tangential remainder of the motion
-        // survives, so the character slides along obstacle edges.
-        for (const c of colliders) {
-          const ox = position.x - c.x
-          const oz = position.z - c.z
-          const d = Math.hypot(ox, oz)
-          const min = c.r + 0.3
-          if (d < min && d > 1e-4) {
-            position.x = c.x + (ox / d) * min
-            position.z = c.z + (oz / d) * min
-          }
-        }
         const rr = Math.hypot(position.x, position.z)
         if (rr > WORLD.walkRadius) {
           position.x *= WORLD.walkRadius / rr
@@ -138,19 +138,21 @@ export function createCharacter(colliders: Collider[]): Character {
       group.position.copy(position)
       group.rotation.y = heading
 
-      // Procedural animation
-      const walkAmp = reducedMotion ? 0 : 1
-      if (self.moving) {
-        const phase = t * 11
-        body.position.y = Math.abs(Math.sin(phase)) * 0.07 * walkAmp
+      // Procedural animation — amplitude scales with the tweened speed so the
+      // walk cycle ramps up/down instead of snapping.
+      const speedK = Math.min(1, speed / WORLD.walkSpeed)
+      const walkAmp = reducedMotion ? 0 : speedK
+      if (self.moving || speedK > 0.05) {
+        walkPhase += dt * 11 * Math.max(speedK, 0.2)
+        body.position.y = Math.abs(Math.sin(walkPhase)) * 0.07 * walkAmp
         body.rotation.x = 0.1 * walkAmp
-        footL.position.z = Math.sin(phase) * 0.16 * walkAmp
-        footR.position.z = -Math.sin(phase) * 0.16 * walkAmp
-        footL.position.y = 0.08 + Math.max(0, Math.sin(phase)) * 0.09 * walkAmp
-        footR.position.y = 0.08 + Math.max(0, -Math.sin(phase)) * 0.09 * walkAmp
+        footL.position.z = Math.sin(walkPhase) * 0.16 * walkAmp
+        footR.position.z = -Math.sin(walkPhase) * 0.16 * walkAmp
+        footL.position.y = 0.08 + Math.max(0, Math.sin(walkPhase)) * 0.09 * walkAmp
+        footR.position.y = 0.08 + Math.max(0, -Math.sin(walkPhase)) * 0.09 * walkAmp
         // Footstep event on each foot-fall (phase wrap).
-        const stepPhase = Math.floor(phase / Math.PI)
-        if (stepPhase !== stepPhasePrev) {
+        const stepPhase = Math.floor(walkPhase / Math.PI)
+        if (stepPhase !== stepPhasePrev && speedK > 0.3) {
           stepPhasePrev = stepPhase
           self.onStep?.()
         }

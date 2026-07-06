@@ -74,7 +74,8 @@ export function buildJsonLd(c: AllContent) {
         name: p.title,
         description: p.description,
         programmingLanguage: p.tech.join(', '),
-        codeRepository: p.links[0]?.url,
+        codeRepository: p.actions.find((a) => a.kind === 'source')?.url,
+        url: p.actions.find((a) => a.kind === 'demo')?.url,
         author: { '@type': 'Person', name: c.about.name },
       },
     })),
@@ -156,9 +157,16 @@ export function buildFallbackHtml(c: AllContent) {
         <li>
           <article>
             <h3>${esc(p.title)} <span class="classic-year">(${esc(p.year)})</span></h3>
+            ${p.image ? `<img class="classic-thumb" src="${esc(p.image)}" alt="Cover of ${esc(p.title)}" width="800" height="500" loading="lazy" />` : ''}
             <p>${esc(p.description)}</p>
             <p class="classic-tech">${p.tech.map((t) => `<span>${esc(t)}</span>`).join(' ')}</p>
-            <p>${p.links.map((l) => `<a href="${esc(l.url)}" rel="noopener">${esc(l.label)}</a>`).join(' · ')}</p>
+            ${
+              p.actions.length
+                ? `<p>${p.actions
+                    .map((a) => `<a href="${esc(a.url)}" rel="noopener"${a.kind === 'demo' || a.kind === 'source' || a.kind === 'link' ? ' target="_blank"' : ''}>${esc(a.label)}</a>`)
+                    .join(' · ')}</p>`
+                : ''
+            }
           </article>
         </li>`,
           )

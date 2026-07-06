@@ -49,7 +49,7 @@ export function createEngine(opts: EngineOptions): Engine {
   // --- World / actors ---------------------------------------------------------
   const world = createWorld(hotspots)
   scene.add(world.group)
-  const character = createCharacter(world.colliders)
+  const character = createCharacter()
   scene.add(character.group)
   const fx = createHotspotsFx(hotspots)
   scene.add(fx.group)
@@ -126,17 +126,24 @@ export function createEngine(opts: EngineOptions): Engine {
     // On touch devices there is no persistent cursor: only steer while a
     // finger is down (tap or drag). With a mouse, steer continuously.
     if (e.pointerType === 'touch' && !pointerActive) return
+    // Hovering UI (settings, menus, prompts) halts the character instead of
+    // steering it toward whatever lies underneath the widget.
+    if (e.target !== canvas) {
+      character.stop()
+      return
+    }
     pointToTarget(e.clientX, e.clientY)
   }
   function onPointerDown(e: PointerEvent) {
+    if (e.target !== canvas) return
     pointerActive = true
     pointToTarget(e.clientX, e.clientY)
   }
   function onPointerUp() {
     pointerActive = false
   }
-  canvas.addEventListener('pointermove', onPointerMove)
-  canvas.addEventListener('pointerdown', onPointerDown)
+  window.addEventListener('pointermove', onPointerMove)
+  window.addEventListener('pointerdown', onPointerDown)
   window.addEventListener('pointerup', onPointerUp)
 
   // --- Hotspot triggering ----------------------------------------------------------
@@ -156,11 +163,12 @@ export function createEngine(opts: EngineOptions): Engine {
     if (inside && occupiedZone !== inside.id) {
       occupiedZone = inside.id
       character.hop()
-      callbacks.onEnterHotspot(inside)
+      callbacks.onZoneChange(inside)
     } else if (!inside && occupiedZone) {
       const prev = hotspots.find((h) => h.id === occupiedZone)
       if (!prev || Math.hypot(x - prev.position.x, z - prev.position.z) > prev.radius * 1.2) {
         occupiedZone = null
+        callbacks.onZoneChange(null)
       }
     }
 
@@ -274,8 +282,8 @@ export function createEngine(opts: EngineOptions): Engine {
       disposed = true
       cancelAnimationFrame(rafId)
       window.removeEventListener('resize', resize)
-      canvas.removeEventListener('pointermove', onPointerMove)
-      canvas.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('pointerup', onPointerUp)
       audio.dispose()
       postfx?.dispose()

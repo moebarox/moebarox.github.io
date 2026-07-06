@@ -9,8 +9,12 @@ import type { Hotspot } from '@/content/schema'
 export interface EngineCallbacks {
   /** Fired once, the first time the character starts moving. */
   onFirstMove(): void
-  /** Fired when the character walks into a hotspot's trigger area. */
-  onEnterHotspot(hotspot: Hotspot): void
+  /**
+   * Fired when the character enters a hotspot's trigger area (with the
+   * hotspot) and when it leaves it (with null). Opening the content is the
+   * shell's decision — e.g. on a key press — not automatic.
+   */
+  onZoneChange(hotspot: Hotspot | null): void
   /** Fired with the nearest hotspot label when within approach range, else null. */
   onNearHotspot(label: string | null): void
 }

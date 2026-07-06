@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import type { ContentType } from './content/schema'
+import type { ContentType, Hotspot } from './content/schema'
 
 export type EngineStatus = 'boot' | 'loading' | 'ready' | 'unsupported' | 'error'
 
@@ -32,6 +32,8 @@ export const state = reactive({
   liteMode: likelyLowEnd,
   classicView: false,
   nearHotspotLabel: null as string | null,
+  /** Hotspot the character is currently standing in (content opens on demand). */
+  currentZone: null as Hotspot | null,
 })
 
 export function openModal(type: ContentType) {

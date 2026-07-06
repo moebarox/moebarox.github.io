@@ -43,6 +43,19 @@ export const resumeSchema = z.object({
   ),
 })
 
+/**
+ * Optional per-project actions. All are optional for each item:
+ *  - demo:    opens a live demo URL in a new tab
+ *  - source:  opens the code repository
+ *  - preview: opens an image (screenshot/GIF) in an in-modal lightbox
+ *  - link:    any other external link
+ */
+export const projectActionSchema = z.object({
+  label: z.string().min(1),
+  kind: z.enum(['demo', 'source', 'preview', 'link']),
+  url: z.string().min(1), // external URL, or a /public path for previews
+})
+
 export const projectsSchema = z.object({
   projects: z
     .array(
@@ -51,8 +64,8 @@ export const projectsSchema = z.object({
         title: z.string().min(1),
         description: z.string().min(1),
         tech: z.array(z.string().min(1)),
-        links: z.array(z.object({ label: z.string(), url: z.string().url() })),
         image: z.string().nullable(),
+        actions: z.array(projectActionSchema),
         year: z.string(),
       }),
     )
@@ -104,6 +117,7 @@ export const hotspotsSchema = z.object({
 export type About = z.infer<typeof aboutSchema>
 export type Resume = z.infer<typeof resumeSchema>
 export type Projects = z.infer<typeof projectsSchema>
+export type ProjectAction = z.infer<typeof projectActionSchema>
 export type Skills = z.infer<typeof skillsSchema>
 export type Contact = z.infer<typeof contactSchema>
 export type Hotspot = z.infer<typeof hotspotsSchema>['hotspots'][number]

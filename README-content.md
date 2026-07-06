@@ -31,14 +31,24 @@ Append to the `projects` array in `content/projects.json`:
   "title": "My New Thing",
   "description": "One or two sentences about what it is and why it's cool.",
   "tech": ["Vue 3", "TypeScript"],
-  "links": [{ "label": "Source", "url": "https://github.com/moebarox/my-new-thing" }],
   "image": "/content/media/my-new-thing.png",
+  "actions": [
+    { "label": "Live demo", "kind": "demo", "url": "https://my-new-thing.example.com" },
+    { "label": "Source", "kind": "source", "url": "https://github.com/moebarox/my-new-thing" },
+    { "label": "Preview", "kind": "preview", "url": "/content/media/my-new-thing.png" }
+  ],
   "year": "2026"
 }
 ```
 
 That's it — the Projects modal and the SEO fallback HTML both render from this
-file. (`image` may be `null`.)
+file. `image` may be `null`, and **every action is optional** (use `[]` for
+none). Action kinds:
+
+- `demo` — opens a live demo URL in a new tab (highlighted button)
+- `source` — opens the code repository
+- `preview` — opens an image in a lightbox (url is an image path)
+- `link` — any other external link
 
 ## Add a new job
 

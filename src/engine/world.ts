@@ -3,15 +3,8 @@ import type { Hotspot } from '@/content/schema'
 import { PALETTE, WORLD } from './palette'
 import { addWind, toon, type WindUniform } from './materials'
 
-export interface Collider {
-  x: number
-  z: number
-  r: number
-}
-
 export interface World {
   group: THREE.Group
-  colliders: Collider[]
   wind: { time: WindUniform }
   update(t: number, dt: number, reducedMotion: boolean): void
   setLite(lite: boolean): void
@@ -150,7 +143,6 @@ interface Scatter {
 function scatterVegetation(
   rand: () => number,
   hotspots: Hotspot[],
-  colliders: Collider[],
   wind: { time: WindUniform },
 ): Scatter {
   const group = new THREE.Group()
@@ -200,7 +192,6 @@ function scatterVegetation(
     col.set(PALETTE.leaves[i % PALETTE.leaves.length])
     leaves.setColorAt(i, col)
     leavesTop.setColorAt(i, col.clone().offsetHSL(0, 0, 0.05))
-    colliders.push({ x: t.x, z: t.z, r: 0.55 * t.s })
   })
   for (const mesh of [trunks, leaves, leavesTop]) {
     mesh.castShadow = true
@@ -232,12 +223,11 @@ function scatterVegetation(
     )
     rocks.setMatrixAt(i, m)
     rocks.setColorAt(i, col.set(PALETTE.rock).offsetHSL(0, 0, (rand() - 0.5) * 0.12))
-    if (ok) colliders.push({ x, z, r: 0.55 * s })
   }
   rocks.castShadow = true
   group.add(rocks)
 
-  // Flowers + grass tufts (no colliders — decorative)
+  // Flowers + grass tufts (decorative)
   const flowerGeo = new THREE.SphereGeometry(0.09, 6, 5)
   flowerGeo.translate(0, 0.12, 0)
   const flowerMat = toon(0xffffff)
@@ -286,7 +276,7 @@ function scatterVegetation(
 }
 
 /** One landmark structure per hotspot, keyed by contentType. */
-function buildLandmarks(hotspots: Hotspot[], colliders: Collider[]): THREE.Group {
+function buildLandmarks(hotspots: Hotspot[]): THREE.Group {
   const group = new THREE.Group()
 
   const place = (obj: THREE.Object3D, x: number, z: number) => {
@@ -319,7 +309,6 @@ function buildLandmarks(hotspots: Hotspot[], colliders: Collider[]): THREE.Group
       hut.add(walls, roof, door, win)
       hut.rotation.y = toward
       place(hut, x, z - 1.2)
-      colliders.push({ x, z: z - 1.2, r: 2.5 })
     } else if (h.contentType === 'projects') {
       // Gallery — standing arches with floating pastel "paintings"
       const gallery = new THREE.Group()
@@ -344,11 +333,6 @@ function buildLandmarks(hotspots: Hotspot[], colliders: Collider[]): THREE.Group
         painting.rotation.y = -a
         painting.userData.float = { base: 1.15, phase: i * 2.1 }
         gallery.add(arch, painting)
-        colliders.push({
-          x: x + Math.cos(toward) * px + Math.sin(toward) * pz,
-          z: z - Math.sin(toward) * px + Math.cos(toward) * pz,
-          r: 0.5,
-        })
       }
       gallery.rotation.y = toward
       place(gallery, x, z)
@@ -373,8 +357,6 @@ function buildLandmarks(hotspots: Hotspot[], colliders: Collider[]): THREE.Group
       shrine.add(p1, p2, lintel, lintel2, orb)
       shrine.rotation.y = toward
       place(shrine, x, z - 0.8)
-      colliders.push({ x: x - 1.05, z: z - 0.8, r: 0.35 })
-      colliders.push({ x: x + 1.05, z: z - 0.8, r: 0.35 })
     } else if (h.contentType === 'skills') {
       // Circle of rune stones
       const stones = new THREE.Group()
@@ -396,7 +378,6 @@ function buildLandmarks(hotspots: Hotspot[], colliders: Collider[]): THREE.Group
         rune.position.set(sx, 1.2 + (i % 2) * 0.3, sz)
         rune.userData.float = { base: 1.2 + (i % 2) * 0.3, phase: i * 1.3 }
         stones.add(stone, rune)
-        colliders.push({ x: x + sx, z: z + sz, r: 0.38 })
       }
       place(stones, x, z)
     } else if (h.contentType === 'contact') {
@@ -416,7 +397,6 @@ function buildLandmarks(hotspots: Hotspot[], colliders: Collider[]): THREE.Group
       post.add(pole, box, flag, sign, signPole)
       post.rotation.y = toward
       place(post, x, z - 0.6)
-      colliders.push({ x, z: z - 0.6, r: 0.4 })
     }
   }
   return group
@@ -445,7 +425,6 @@ function makeGradientTexture(c1: number, c2: number): THREE.CanvasTexture {
 
 export function createWorld(hotspots: Hotspot[]): World {
   const group = new THREE.Group()
-  const colliders: Collider[] = []
   const wind = { time: { value: 0 } }
   const rand = mulberry32(20260706)
 
@@ -453,9 +432,9 @@ export function createWorld(hotspots: Hotspot[]): World {
   const water = buildWater()
   group.add(water.mesh)
   group.add(buildSky())
-  const veg = scatterVegetation(rand, hotspots, colliders, wind)
+  const veg = scatterVegetation(rand, hotspots, wind)
   group.add(veg.trees)
-  const landmarks = buildLandmarks(hotspots, colliders)
+  const landmarks = buildLandmarks(hotspots)
   group.add(landmarks)
 
   // Cloud shadows — a huge, slowly drifting alpha-blob plane.
@@ -496,7 +475,6 @@ export function createWorld(hotspots: Hotspot[]): World {
 
   return {
     group,
-    colliders,
     wind,
     update(t, dt, reducedMotion) {
       water.uniforms.uTime.value = t

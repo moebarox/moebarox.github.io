@@ -33,8 +33,14 @@ Deployed to GitHub Pages.
   snaps instead of easing, particles/wind/bobbing stop.
 - Low-power mode (default on coarse-pointer / low-core devices): no
   post-processing or shadows, fewer particles, DPR capped at 1.
-- No WebGL → automatic classic view. Keyboard users get a "Sections" menu;
-  modals trap focus and close on Escape.
+- No WebGL → automatic classic view. Modals trap focus and close on Escape.
+- Content never opens by surprise: standing in a hotspot shows an
+  "Open …" prompt — press <kbd>Enter</kbd>/<kbd>E</kbd> (or tap it) to open.
+- Keyboard shortcuts: <kbd>M</kbd> toggles the Sections menu,
+  <kbd>↑</kbd>/<kbd>↓</kbd> navigate it, <kbd>Enter</kbd> selects,
+  <kbd>Esc</kbd> closes menus/modals/previews.
+- Hovering any UI control halts the character, so pointing at buttons never
+  steers the walk.
 - Every section is deep-linkable: `/#about`, `/#resume`, `/#projects`,
   `/#skills`, `/#contact`.
 

@@ -27,6 +27,9 @@ let previouslyFocused: Element | null = null
 
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
+    // An open lightbox (project preview) consumes Escape via preventDefault;
+    // in that case this press closes only the lightbox, not the modal.
+    if (e.defaultPrevented) return
     emit('close')
     return
   }

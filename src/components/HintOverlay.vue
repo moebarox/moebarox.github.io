@@ -13,7 +13,7 @@ onMounted(() => {
 <template>
   <p class="hint-overlay" :class="{ visible }" aria-hidden="true">
     <span class="hint-icon">✦</span>
-    <template v-if="touch">Tap or drag to explore — walk into a glowing circle to open it</template>
-    <template v-else>Move your cursor to explore — walk into a glowing circle to open it</template>
+    <template v-if="touch">Tap or drag to explore — stand in a glowing circle, then tap Open</template>
+    <template v-else>Move your cursor to explore — stand in a glowing circle and press Enter</template>
   </p>
 </template>
