@@ -41,6 +41,7 @@ async function bootEngine() {
       hotspots,
       lite: state.liteMode,
       reducedMotion: state.reducedMotion,
+      interactive: state.started,
       callbacks: {
         onFirstMove() {
           state.hasMoved = true
@@ -54,10 +55,11 @@ async function bootEngine() {
         },
       },
     })
-    engine.setMuted(state.muted)
+    // Audio stays silent until the hint's Start button provides the gesture.
+    engine.setMuted(state.muted || !state.started)
     engine.setPaused(Boolean(state.activeModal))
     state.engineStatus = 'ready'
-    if (!state.activeModal) state.hintVisible = true
+    if (!state.activeModal && !state.started) state.hintVisible = true
   } catch (err) {
     console.error('Failed to start 3D engine, falling back to classic view', err)
     state.engineStatus = 'error'
@@ -81,6 +83,17 @@ function onJump(type: ContentType) {
   openModal(type)
 }
 
+function onStart() {
+  // This click is the user gesture that starts the music (the AudioContext
+  // is created/resumed inside it) and unlocks world interaction — the game
+  // is view-only and silent until this point.
+  state.started = true
+  state.hintVisible = false
+  engine?.setInteractive(true)
+  engine?.setMuted(state.muted)
+  engine?.playUiSound('open')
+}
+
 function openZone() {
   if (!state.currentZone || state.activeModal) return
   engine?.playUiSound('open')
@@ -100,7 +113,7 @@ function keyTargetsWidget(e: KeyboardEvent) {
 }
 
 function onGlobalKeydown(e: KeyboardEvent) {
-  if (!showCanvasUi.value || state.activeModal || keyTargetsWidget(e)) return
+  if (!showCanvasUi.value || !state.started || state.activeModal || keyTargetsWidget(e)) return
   if (e.key === 'Enter' || e.key === ' ' || e.key === 'e' || e.key === 'E') {
     if (state.currentZone) {
       e.preventDefault()
@@ -120,7 +133,7 @@ watch(
 )
 watch(
   () => state.muted,
-  (m) => engine?.setMuted(m),
+  (m) => engine?.setMuted(m || !state.started),
 )
 watch(
   () => state.liteMode,
@@ -188,7 +201,7 @@ onUnmounted(() => {
         <canvas ref="canvasRef" class="stage-canvas"></canvas>
       </div>
       <LoadingScreen v-if="state.engineStatus === 'loading' || state.engineStatus === 'boot'" />
-      <HintOverlay v-if="showCanvasUi && state.hintVisible" />
+      <HintOverlay v-if="showCanvasUi && state.hintVisible" @start="onStart" />
       <p
         v-if="showCanvasUi && state.nearHotspotLabel && !state.currentZone && !state.activeModal"
         class="near-label"
@@ -204,7 +217,7 @@ onUnmounted(() => {
       >
         Open {{ sectionTitles[state.currentZone.contentType] }} <kbd>⏎</kbd>
       </button>
-      <JumpMenu v-if="showCanvasUi" @jump="onJump" />
+      <JumpMenu v-if="showCanvasUi && state.started" @jump="onJump" />
     </template>
 
     <button

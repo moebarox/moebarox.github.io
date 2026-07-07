@@ -33,6 +33,8 @@ export const state = reactive({
   reducedMotion: prefersReducedMotion,
   liteMode: likelyLowEnd,
   classicView: false,
+  /** World interaction unlocks once the hint's Start button is pressed. */
+  started: false,
   nearHotspotLabel: null as string | null,
   /** Hotspot the character is currently standing in (content opens on demand). */
   currentZone: null as Hotspot | null,

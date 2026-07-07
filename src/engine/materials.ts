@@ -12,13 +12,20 @@ function getGradientMap(): THREE.DataTexture {
   return gradientMap
 }
 
-export function toon(color: number, opts: { emissive?: number; emissiveIntensity?: number } = {}) {
-  return new THREE.MeshToonMaterial({
+export function toon(
+  color: number,
+  opts: { emissive?: number; emissiveIntensity?: number; flat?: boolean } = {},
+) {
+  const mat = new THREE.MeshToonMaterial({
     color,
     gradientMap: getGradientMap(),
     emissive: opts.emissive ?? 0x000000,
     emissiveIntensity: opts.emissiveIntensity ?? 1,
   })
+  // Faceted low-poly look (Journey-style paper facets). The renderer honors
+  // flatShading on toon materials even though the type definitions omit it.
+  if (opts.flat) (mat as THREE.MeshToonMaterial & { flatShading: boolean }).flatShading = true
+  return mat
 }
 
 export interface WindUniform {

@@ -112,7 +112,13 @@ for (const [tx, s] of [
   [860, 0.75],
   [745, 0.6],
 ]) {
-  rect(Math.round(tx - 4 * s), Math.round(450 - 26 * s), Math.round(8 * s), Math.round(16 * s), TRUNK)
+  rect(
+    Math.round(tx - 4 * s),
+    Math.round(450 - 26 * s),
+    Math.round(8 * s),
+    Math.round(16 * s),
+    TRUNK,
+  )
   triangle(tx, 456 - 30 * s, 26 * s, 44 * s, GRASS_DARK)
   triangle(tx, 442 - 34 * s, 20 * s, 34 * s, GRASS)
 }
@@ -122,13 +128,13 @@ rect(620, 408, 64, 40, CREAM)
 triangle(652, 410, 44, 26, ROOF)
 rect(644, 424, 14, 24, hex(0x8a6a52))
 
-// character + halo (paper-bag kid: bag head, overalls)
+// character + halo (wanderer: dark head with glowing eyes, red-gold cape)
 glow(560, 440, 34, hex(0xfff0c8), 0.9)
-rect(553, 428, 14, 14, hex(0x4a7396))
-rect(551, 412, 18, 15, hex(0xd9a066))
-rect(555, 417, 3, 3, hex(0x5b3a1e))
-rect(562, 417, 3, 3, hex(0x5b3a1e))
-rect(556, 422, 8, 2, hex(0x5b3a1e))
+ellipse(560, 437, 10, 11, hex(0xc75d5c))
+rect(551, 445, 19, 3, hex(0xe3b64f))
+ellipse(560, 421, 7, 7, hex(0x2a1c14))
+ellipse(557, 421, 1.8, 2, hex(0xfff8e6))
+ellipse(563, 421, 1.8, 2, hex(0xfff8e6))
 
 // ---------------------------------------------------------------------------
 // Pixel-font text (5x7)

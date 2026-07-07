@@ -64,7 +64,7 @@ export function createParticles(): Particles {
         a *= a;
         gl_FragColor = vec4(1.0, 0.93, 0.72, a * vAlpha * 0.85);
       }`,
-    })
+  })
   const fireflies = new THREE.Points(fireflyGeo, fireflyMat)
   group.add(fireflies)
 
@@ -100,12 +100,18 @@ export function createParticles(): Particles {
 
   const trailPool = makePool(16, 0xffe9b8, THREE.AdditiveBlending)
 
-  function spawn(pool: PoolSprite[], x: number, y: number, z: number, opts: {
-    maxLife: number
-    scale: number
-    rise: number
-    grow: number
-  }) {
+  function spawn(
+    pool: PoolSprite[],
+    x: number,
+    y: number,
+    z: number,
+    opts: {
+      maxLife: number
+      scale: number
+      rise: number
+      grow: number
+    },
+  ) {
     const p = pool.find((s) => s.life < 0)
     if (!p) return
     p.life = 0
@@ -146,12 +152,18 @@ export function createParticles(): Particles {
         trailTimer -= dt
         if (trailTimer <= 0) {
           trailTimer = 0.09
-          spawn(trailPool, charX + (Math.random() - 0.5) * 0.3, 0.35, charZ + (Math.random() - 0.5) * 0.3, {
-            maxLife: 0.9,
-            scale: 0.35,
-            rise: 0.5,
-            grow: 0.15,
-          })
+          spawn(
+            trailPool,
+            charX + (Math.random() - 0.5) * 0.3,
+            0.35,
+            charZ + (Math.random() - 0.5) * 0.3,
+            {
+              maxLife: 0.9,
+              scale: 0.35,
+              rise: 0.5,
+              grow: 0.15,
+            },
+          )
         }
       }
     },

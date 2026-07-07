@@ -8,7 +8,11 @@
       "image": "/content/media/portfolio-island.svg",
       "actions": [
         { "label": "Live demo", "kind": "demo", "url": "https://moebarox.github.io/" },
-        { "label": "Source", "kind": "source", "url": "https://github.com/moebarox/moebarox.github.io" },
+        {
+          "label": "Source",
+          "kind": "source",
+          "url": "https://github.com/moebarox/moebarox.github.io"
+        },
         { "label": "Preview", "kind": "preview", "url": "/content/media/portfolio-island.svg" }
       ],
       "year": "2026"
@@ -20,7 +24,11 @@
       "tech": ["TypeScript", "Node.js"],
       "image": "/content/media/credit-balance-bot.svg",
       "actions": [
-        { "label": "Source", "kind": "source", "url": "https://github.com/moebarox/credit-balance-bot" }
+        {
+          "label": "Source",
+          "kind": "source",
+          "url": "https://github.com/moebarox/credit-balance-bot"
+        }
       ],
       "year": "2024"
     },

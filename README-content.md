@@ -9,14 +9,14 @@ Every file is validated against the Zod schemas in
 on every build — malformed content fails the build with a clear error instead
 of breaking the live site.
 
-| File | What's in it |
-| --- | --- |
-| `content/about.json` | Name, role, bio paragraphs, quick facts |
-| `content/resume.json` | Summary, experience, education, optional PDF link |
-| `content/projects.json` | Project list (title, description, tech, links) |
-| `content/skills.json` | Categorized skill lists |
-| `content/contact.json` | Email + social links |
-| `content/hotspots.json` | Where each section lives **in the world** |
+| File                    | What's in it                                      |
+| ----------------------- | ------------------------------------------------- |
+| `content/about.json`    | Name, role, bio paragraphs, quick facts           |
+| `content/resume.json`   | Summary, experience, education, optional PDF link |
+| `content/projects.json` | Project list (title, description, tech, links)    |
+| `content/skills.json`   | Categorized skill lists                           |
+| `content/contact.json`  | Email + social links                              |
+| `content/hotspots.json` | Where each section lives **in the world**         |
 
 Media (screenshots, resume PDF) goes under `public/content/media/` and is
 referenced by absolute path from the JSON, e.g. `"/content/media/shot.png"`.

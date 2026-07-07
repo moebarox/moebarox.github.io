@@ -163,7 +163,10 @@ export function buildFallbackHtml(c: AllContent) {
             ${
               p.actions.length
                 ? `<p>${p.actions
-                    .map((a) => `<a href="${esc(a.url)}" rel="noopener"${a.kind === 'demo' || a.kind === 'source' || a.kind === 'link' ? ' target="_blank"' : ''}>${esc(a.label)}</a>`)
+                    .map(
+                      (a) =>
+                        `<a href="${esc(a.url)}" rel="noopener"${a.kind === 'demo' || a.kind === 'source' || a.kind === 'link' ? ' target="_blank"' : ''}>${esc(a.label)}</a>`,
+                    )
                     .join(' · ')}</p>`
                 : ''
             }

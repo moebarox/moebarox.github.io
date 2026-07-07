@@ -32,7 +32,9 @@ function actionIcon(kind: ProjectAction['kind']) {
 <template>
   <div class="section-projects">
     <article v-for="p in projects.projects" :key="p.id" class="project">
-      <h3>{{ p.title }} <span class="project-year">({{ p.year }})</span></h3>
+      <h3>
+        {{ p.title }} <span class="project-year">({{ p.year }})</span>
+      </h3>
       <img
         v-if="p.image"
         class="project-thumb"
@@ -72,7 +74,12 @@ function actionIcon(kind: ProjectAction['kind']) {
         <img :src="preview.url" :alt="`Preview of ${preview.title}`" />
         <figcaption>{{ preview.title }}</figcaption>
       </figure>
-      <button class="modal-close lightbox-close" type="button" aria-label="Close preview" @click="preview = null">
+      <button
+        class="modal-close lightbox-close"
+        type="button"
+        aria-label="Close preview"
+        @click="preview = null"
+      >
         ✕
       </button>
     </div>

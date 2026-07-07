@@ -12,68 +12,143 @@ export interface Character {
   /** Ease to a halt where it stands (e.g. the pointer moved onto UI). */
   stop(): void
   update(t: number, dt: number, reducedMotion: boolean): void
-  /** Little celebratory hop when arriving at a point of interest. */
-  hop(): void
+}
+
+/** Precomputed per-vertex data for the CPU cloth wave on cape + trim. */
+interface WavedMesh {
+  geo: THREE.BufferGeometry
+  base: Float32Array
+  /** 0 at the shoulders → 1 at the hem, per vertex. */
+  hang: Float32Array
+  /** Angle around Y, per vertex — keeps cape and trim waving in sync. */
+  angle: Float32Array
+}
+
+function prepareWave(geo: THREE.BufferGeometry, topY: number, height: number): WavedMesh {
+  const pos = geo.attributes.position
+  const base = new Float32Array(pos.array)
+  const hang = new Float32Array(pos.count)
+  const angle = new Float32Array(pos.count)
+  for (let i = 0; i < pos.count; i++) {
+    hang[i] = THREE.MathUtils.clamp((topY - pos.getY(i)) / height, 0, 1)
+    angle[i] = Math.atan2(pos.getX(i), pos.getZ(i))
+  }
+  return { geo, base, hang, angle }
+}
+
+function applyWave(w: WavedMesh, t: number, speedK: number) {
+  const pos = w.geo.attributes.position
+  const amp = 0.03 + speedK * 0.12
+  for (let i = 0; i < pos.count; i++) {
+    const hang = w.hang[i]
+    if (hang === 0) continue
+    const a = w.angle[i]
+    const ripple = Math.sin(t * 4 + a * 2.5 + hang * 3.2) * amp * hang
+    // ripple radially (cloth billows in and out)…
+    const dirX = Math.sin(a)
+    const dirZ = Math.cos(a)
+    pos.setX(i, w.base[i * 3] + dirX * ripple)
+    // …and stream backwards with speed.
+    pos.setZ(i, w.base[i * 3 + 2] + dirZ * ripple - speedK * hang * 0.28)
+    pos.setY(i, w.base[i * 3 + 1] + Math.sin(t * 3.2 + a * 2) * 0.015 * hang)
+  }
+  pos.needsUpdate = true
+  w.geo.computeVertexNormals()
 }
 
 export function createCharacter(): Character {
   const group = new THREE.Group()
 
-  // Minimal paper-bag kid: a smiley bag-box head floating right on the body
-  // (no neck), overalls torso, and detached floating hands and shoes —
-  // no arms or legs connecting them.
-  const bagMats = [
-    toon(PALETTE.bag), // +x
-    toon(PALETTE.bag), // -x
-    toon(PALETTE.bag), // +y
-    toon(PALETTE.bag), // -y
-    (() => {
-      const m = toon(0xffffff)
-      m.map = makeFaceTexture()
-      return m
-    })(), // +z — the face
-    toon(PALETTE.bag), // -z
-  ]
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 0.5), bagMats)
-  head.position.y = 1.14
+  // Journey-style wanderer: dark round head with glowing eyes, red cape with
+  // gold trim, cream robe and stubby legs beneath.
+  const CAPE_TOP = 0.45 // local y of the cape cone's top vertex
+  const CAPE_H = 0.9
 
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.46, 0.32), toon(PALETTE.overalls))
-  torso.position.y = 0.52
-  const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.16, 0.36), toon(PALETTE.shirt))
-  shoulders.position.y = 0.78
-  const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.18, 0.34), toon(PALETTE.overalls))
-  strapL.position.set(-0.16, 0.78, 0)
-  const strapR = strapL.clone()
-  strapR.position.x = 0.16
-  const patch = new THREE.Mesh(
-    new THREE.BoxGeometry(0.14, 0.12, 0.02),
-    new THREE.MeshBasicMaterial({ color: 0xf2e2b8 }),
+  const face = new THREE.Mesh(
+    new THREE.SphereGeometry(0.27, 16, 12),
+    new THREE.MeshBasicMaterial({ color: PALETTE.faceDark }),
   )
-  patch.position.set(0.1, 0.56, 0.17)
 
-  const handGeo = new THREE.SphereGeometry(0.09, 10, 8)
-  const handMat = toon(PALETTE.skin)
-  const handL = new THREE.Mesh(handGeo, handMat)
-  handL.position.set(-0.38, 0.5, 0)
-  const handR = new THREE.Mesh(handGeo, handMat)
-  handR.position.set(0.38, 0.5, 0)
+  const eyeMat = new THREE.MeshBasicMaterial({ color: PALETTE.eyeGlow })
+  const eyes: THREE.Mesh[] = []
+  for (const side of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), eyeMat)
+    eye.position.set(0.1 * side, 0.03, 0.24)
+    eye.scale.set(1, 1, 0.5)
+    eyes.push(eye)
+  }
 
-  const shoeGeo = new THREE.BoxGeometry(0.17, 0.12, 0.28)
-  const shoeMat = toon(PALETTE.shoe)
-  const shoeL = new THREE.Mesh(shoeGeo, shoeMat)
-  shoeL.position.set(-0.14, 0.06, 0.02)
-  const shoeR = new THREE.Mesh(shoeGeo, shoeMat)
-  shoeR.position.set(0.14, 0.06, 0.02)
+  // The head tilts up toward the high camera so the glowing eyes read from
+  // the game's top-down angle.
+  const head = new THREE.Group()
+  head.add(face, ...eyes)
+  head.position.y = 1.16
+  head.rotation.x = -0.35
+
+  // Cape: an open flared cone (gap at the front so the robe shows through),
+  // waved on the CPU. Cylinder/cone theta 0 sits on +z, so the gap is
+  // centered on the facing direction.
+  const gap = 1.15
+  const capeGeo = new THREE.ConeGeometry(0.62, CAPE_H, 9, 4, true, gap / 2, Math.PI * 2 - gap)
+  const capeMat = toon(PALETTE.capeRed, { flat: true })
+  capeMat.side = THREE.DoubleSide
+  const cape = new THREE.Mesh(capeGeo, capeMat)
+  cape.position.y = 0.72
+  const capeWave = prepareWave(capeGeo, CAPE_TOP, CAPE_H)
+
+  // Gold trim band at the hem, waved with the same field so it stays attached.
+  const trimGeo = new THREE.CylinderGeometry(
+    0.585,
+    0.63,
+    0.07,
+    9,
+    1,
+    true,
+    gap / 2,
+    Math.PI * 2 - gap,
+  )
+  trimGeo.translate(0, -0.415, 0) // sit at the cape's hem in cape-local space
+  const trimMat = toon(PALETTE.gold, { flat: true })
+  trimMat.side = THREE.DoubleSide
+  const trim = new THREE.Mesh(trimGeo, trimMat)
+  trim.position.y = 0.72
+  const trimWave = prepareWave(trimGeo, CAPE_TOP, CAPE_H)
+
+  const robe = new THREE.Mesh(
+    new THREE.ConeGeometry(0.3, 0.78, 8),
+    toon(PALETTE.robe, { flat: true }),
+  )
+  robe.position.y = 0.5
+
+  const legMat = toon(PALETTE.leg)
+  const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.24, 8), legMat)
+  legL.position.set(-0.11, 0.12, 0.02)
+  const legR = legL.clone()
+  legR.position.x = 0.11
+
+  // Gold ornaments: pendant at the chest, two diamonds down the back of the
+  // cape (as in the reference sheet).
+  const goldMat = toon(PALETTE.gold, { flat: true })
+  const pendant = new THREE.Mesh(new THREE.OctahedronGeometry(0.055), goldMat)
+  pendant.position.set(0, 1.0, 0.3)
+  pendant.scale.set(0.8, 1.2, 0.5)
+  const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.1, 6), goldMat)
+  tassel.position.set(0, 0.9, 0.3)
+  const backDiamond1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), goldMat)
+  backDiamond1.position.set(0, 0.74, -0.32)
+  backDiamond1.scale.set(0.8, 1.2, 0.3)
+  const backDiamond2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.045), goldMat)
+  backDiamond2.position.set(0, 0.52, -0.44)
+  backDiamond2.scale.set(0.8, 1.2, 0.3)
 
   const body = new THREE.Group()
-  body.add(head, torso, shoulders, strapL, strapR, patch, handL, handR)
-  group.add(body, shoeL, shoeR)
+  body.add(head, cape, trim, robe, legL, legR, pendant, tassel, backDiamond1, backDiamond2)
+  group.add(body)
 
   // Soft light halo under the character (keeps the dreamy island glow).
-  const haloTex = makeHaloTexture()
   const halo = new THREE.Sprite(
     new THREE.SpriteMaterial({
-      map: haloTex,
+      map: makeHaloTexture(),
       color: PALETTE.glow,
       transparent: true,
       opacity: 0.55,
@@ -93,8 +168,9 @@ export function createCharacter(): Character {
   const target = new THREE.Vector2(0, 4)
   let heading = 0
   let speed = 0 // current speed, tweened toward the desired speed
-  let hopT = -1
-  let walkPhase = 0
+  let nextBlink = 2.5
+  let blinkT = -1
+  const BLINK_DURATION = 0.14
 
   const self: Character = {
     group,
@@ -112,18 +188,16 @@ export function createCharacter(): Character {
     stop() {
       target.set(position.x, position.z)
     },
-    hop() {
-      hopT = 0
-    },
     update(t, dt, reducedMotion) {
       const dx = target.x - position.x
       const dz = target.y - position.z
       const dist = Math.hypot(dx, dz)
       self.moving = dist > 0.3
 
-      // Tweened speed: ease in from rest, ease out on approach. Reduced
-      // motion keeps movement direct/constant instead of eased.
-      const desiredSpeed = self.moving ? Math.min(WORLD.walkSpeed, dist * 3.5) : 0
+      // Dynamic, tweened speed: proportional to how far the cursor is —
+      // a nearby target is a stroll, a far one a rush — easing in from rest
+      // and out on approach. Reduced motion keeps movement direct.
+      const desiredSpeed = self.moving ? Math.min(WORLD.maxSpeed, dist * 1.5) : 0
       speed = reducedMotion ? desiredSpeed : THREE.MathUtils.damp(speed, desiredSpeed, 7, dt)
 
       if (self.moving) {
@@ -152,41 +226,37 @@ export function createCharacter(): Character {
       group.position.copy(position)
       group.rotation.y = heading
 
-      // Walk cycle — amplitude follows the tweened speed, so steps fade in
-      // and out smoothly with the movement easing.
-      const speedK = Math.min(1, speed / WORLD.walkSpeed)
+      // Gliding motion: a gentle float that lifts and leans with speed.
+      const speedK = Math.min(1, speed / WORLD.maxSpeed)
       const anim = reducedMotion ? 0 : 1
-      const amp = speedK * anim
-      if (amp > 0.03) {
-        walkPhase += dt * 11 * Math.max(speedK, 0.25)
-        const swing = Math.sin(walkPhase)
-        body.position.y = Math.abs(swing) * 0.08 * amp
-        body.rotation.x = 0.09 * amp
-        head.rotation.z = Math.sin(walkPhase * 0.5) * 0.05 * amp
-        shoeL.position.z = 0.02 + swing * 0.17 * amp
-        shoeR.position.z = 0.02 - swing * 0.17 * amp
-        shoeL.position.y = 0.06 + Math.max(0, swing) * 0.1 * amp
-        shoeR.position.y = 0.06 + Math.max(0, -swing) * 0.1 * amp
-        // detached hands swing opposite the feet
-        handL.position.z = -swing * 0.12 * amp
-        handR.position.z = swing * 0.12 * amp
-      } else {
-        const idle = reducedMotion ? 0 : Math.sin(t * 2) * 0.03
-        body.position.y = idle
-        body.rotation.x = 0
-        head.rotation.z = reducedMotion ? 0 : Math.sin(t * 1.3) * 0.02
-        shoeL.position.set(-0.14, 0.06, 0.02)
-        shoeR.position.set(0.14, 0.06, 0.02)
-        handL.position.set(-0.38, 0.5 + idle * 0.5, 0)
-        handR.position.set(0.38, 0.5 + idle * 0.5, 0)
+      const bob = Math.sin(t * 2.3) * 0.045 * anim
+      body.position.y = 0.1 + bob + speedK * 0.12 * anim
+      body.rotation.x = 0.14 * speedK * anim
+      body.rotation.z = Math.sin(t * 1.7) * 0.02 * anim * (1 - speedK * 0.5)
+      // Counter the forward lean so the face keeps reading while gliding.
+      head.rotation.x = -0.45 - 0.16 * speedK * anim
+
+      // Waving cape + matching trim.
+      if (!reducedMotion) {
+        applyWave(capeWave, t, speedK)
+        applyWave(trimWave, t, speedK)
       }
 
-      if (hopT >= 0) {
-        hopT += dt * 3
-        if (hopT >= 1) {
-          hopT = -1
-        } else {
-          body.position.y += Math.sin(hopT * Math.PI) * 0.35 * anim
+      // Blink: squash the glowing eyes shut for a moment, at easy intervals.
+      if (reducedMotion) {
+        for (const eye of eyes) eye.scale.y = 1
+      } else {
+        if (blinkT < 0 && t > nextBlink) blinkT = 0
+        if (blinkT >= 0) {
+          blinkT += dt
+          const k = Math.min(1, blinkT / BLINK_DURATION)
+          const openness = Math.max(0.06, 1 - Math.sin(k * Math.PI))
+          for (const eye of eyes) eye.scale.y = openness
+          if (k >= 1) {
+            blinkT = -1
+            // occasional quick double-blink
+            nextBlink = t + (Math.random() < 0.2 ? 0.25 : 2.2 + Math.random() * 3.5)
+          }
         }
       }
 
@@ -194,47 +264,6 @@ export function createCharacter(): Character {
     },
   }
   return self
-}
-
-/** The bag's smiley face, drawn in chunky pixels (reference: paper-bag kid). */
-function makeFaceTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas')
-  c.width = c.height = 64
-  const ctx = c.getContext('2d')!
-  const px = (x: number, y: number, w: number, h: number) => ctx.fillRect(x, y, w, h)
-
-  ctx.fillStyle = `#${PALETTE.bag.toString(16).padStart(6, '0')}`
-  px(0, 0, 64, 64)
-
-  ctx.fillStyle = `#${PALETTE.bagInk.toString(16).padStart(6, '0')}`
-  // eyebrows (gentle arcs)
-  px(14, 16, 4, 3)
-  px(17, 14, 8, 3)
-  px(24, 16, 4, 3)
-  px(36, 16, 4, 3)
-  px(39, 14, 8, 3)
-  px(46, 16, 4, 3)
-  // left eye: open dot
-  px(18, 26, 6, 7)
-  // right eye: happy closed arc (^)
-  px(39, 29, 3, 3)
-  px(42, 26, 4, 3)
-  px(45, 29, 3, 3)
-  // smile (wide U)
-  px(18, 38, 3, 4)
-  px(21, 42, 3, 3)
-  px(24, 45, 16, 3)
-  px(40, 42, 3, 3)
-  px(43, 38, 3, 4)
-  // blush
-  ctx.fillStyle = `#${PALETTE.blushPink.toString(16).padStart(6, '0')}`
-  px(8, 34, 7, 5)
-  px(49, 34, 7, 5)
-
-  const tex = new THREE.CanvasTexture(c)
-  tex.magFilter = THREE.NearestFilter // keep the pixel-art crispness
-  tex.colorSpace = THREE.SRGBColorSpace
-  return tex
 }
 
 function makeHaloTexture(): THREE.CanvasTexture {

@@ -24,12 +24,16 @@ export interface EngineOptions {
   hotspots: Hotspot[]
   lite: boolean
   reducedMotion: boolean
+  /** Whether world input starts enabled (false until the hint's Start button). */
+  interactive: boolean
   callbacks: EngineCallbacks
 }
 
 export interface Engine {
   /** Pause simulation + input (modal open). Rendering keeps the last frame. */
   setPaused(paused: boolean): void
+  /** Enable/disable world input (steering, triggers, fast travel). */
+  setInteractive(on: boolean): void
   setLite(lite: boolean): void
   setReducedMotion(reduced: boolean): void
   setMuted(muted: boolean): void

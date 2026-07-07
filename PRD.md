@@ -42,6 +42,7 @@ Core Web Vitals standards despite being WebGL-heavy.
 from shared links (LinkedIn, GitHub, X).
 
 **Success metrics:**
+
 - A visitor can find and open the Resume and Contact modals within ~15 seconds without
   instructions.
 - Lighthouse (mobile, throttled) scores: Performance ≥ 90, SEO ≥ 100, Accessibility ≥
@@ -63,12 +64,13 @@ from shared links (LinkedIn, GitHub, X).
   not open-world) with distinct biomes/zones per content category (e.g., a "library"
   hut for Resume, a "gallery" for Projects, a "signpost/mailbox" for Contact, a
   "shrine" for About/Skills).
-- **Character:** a minimal toon-shaded "paper-bag kid" — a smiley
-  pixel-faced bag-box head sitting straight on an overalls body (no neck),
-  with small detached floating hands and shoes (no arms/legs). It walks with
-  a bouncy step cycle whose amplitude follows the eased movement speed, plus
-  idle-bob and "arrive-at-poi" hop animations, leaving a soft trail of light
-  motes while moving.
+- **Character:** a small faceted low-poly wanderer (Journey-inspired): an
+  angular ivory hood with a peaked crown and gold brow diamond, a dark face
+  inside showing two glowing eyes that blink now and then, a red cape with
+  gold trim and back diamonds waving in the wind, and a cream robe with
+  stubby legs. It **glides** (no step cycle) with idle-float and
+  "arrive-at-poi" hop animations, leaving a soft trail of light motes while
+  moving.
 - **Ambient effects:** drifting particles (pollen/fireflies), swaying foliage,
   floating light orbs, subtle cloud shadows moving across terrain, distant parallax
   scenery.
@@ -80,19 +82,23 @@ from shared links (LinkedIn, GitHub, X).
 ## 6. Core Experience & Mechanics
 
 ### 6.1 Character Movement
-- The character continuously walks toward the current cursor/pointer position with
-  a **tweened speed** — easing in from rest and easing out on arrival — rotating
-  smoothly to face the direction of travel (reduced-motion keeps movement direct).
+
+- The character continuously glides toward the current cursor/pointer position
+  with a **dynamic, tweened speed**: proportional to the cursor's distance (a
+  nearby target is a stroll, a far one a rush), easing in from rest and out on
+  arrival, rotating smoothly to face the direction of travel (reduced-motion
+  keeps movement direct).
 - Props (trees, rocks, buildings) do **not** block the character — it passes
   through them so movement never snags. The only movement constraint is the
   island's shoreline (a walkable-disc boundary).
 - Hovering any UI control (menus, prompts, settings) halts the character in place,
-  so pointing at buttons never steers the walk.
-- On touch devices, tapping/dragging sets a target point the character walks toward
+  so pointing at buttons never steers the glide.
+- On touch devices, tapping/dragging sets a target point the character glides toward
   (since there is no persistent cursor); movement uses the same steering logic.
 - Idle float animation plays whenever the character has no travel target.
 
 ### 6.2 Camera System
+
 - Camera follows the character with smoothed (lerped/damped) tracking — no rigid
   1:1 snapping, to preserve the calm, floaty feel.
 - Camera position is clamped to the map's bounding box so it stops panning once the
@@ -102,6 +108,7 @@ from shared links (LinkedIn, GitHub, X).
   radius, to draw focus before the modal opens.
 
 ### 6.3 Interactive Hotspots (Portfolio Content Triggers)
+
 - Each hotspot is a defined shape (circle/polygon) on the map tied to a content
   entry (see §7 Content Model).
 - Visual language: dashed animated border decal + ambient glow + label/icon that
@@ -115,11 +122,14 @@ from shared links (LinkedIn, GitHub, X).
 - Hotspots are reachable in any order; no required sequence or gating.
 
 ### 6.4 Minimal UI
+
 - No persistent HUD, health bars, or menus. On-canvas UI is limited to:
-  - A small, unobtrusive legend/hint shown at the start of each visit (pointer- or
-    touch-appropriate wording) that fades out automatically once the character
-    first moves. Since no client storage is used, the hint simply reappears each
-    fresh page load rather than being permanently dismissed.
+  - A small legend/hint card shown at the start of each visit (pointer- or
+    touch-appropriate wording) with a **"Start exploring" button** — world
+    interaction (steering, hotspots, fast travel) stays locked until it is
+    pressed, and the click doubles as the user gesture that unlocks ambient
+    audio. Since no client storage is used, the hint reappears each fresh
+    page load.
   - A settings affordance (corner icon button, <kbd>S</kbd>) with: ambient-audio
     toggle, reduce-motion toggle, low-power mode, and classic-view switch.
   - A "Sections" menu (corner button, <kbd>M</kbd>) listing every hotspot for
@@ -133,15 +143,16 @@ from shared links (LinkedIn, GitHub, X).
   chrome/branding competing with the 3D scene).
 
 ### 6.5 Effects & Interactivity Polish
+
 - Ambient particle systems (fireflies/pollen), wind-driven foliage shaders, water
   shimmer, soft cloud shadow pass.
-- A fading light-mote trail behind the walking character.
+- A fading light-mote trail behind the gliding character.
 - Hotspot "breathing" glow (slow opacity/scale pulse) to draw the eye without being
   distracting.
 - Fully **generative** ambient audio (WebAudio, no audio files): a relaxing lo-fi
   meadow — mellow low-passed pad, breathing wind, occasional bird-chirp phrases,
-  rare soft chimes — plus soft UI sfx. Sound is **on by default** (it starts on
-  the first user gesture per browser autoplay policy), pauses automatically when
+  rare soft chimes — plus soft UI sfx. Sound is **on by default** — it starts when
+  the first-visit hint's Start button is pressed — pauses automatically when
   the tab is hidden, and respects the settings mute toggle.
 - Day-to-dusk gentle lighting drift over time for atmosphere (very subtle, non-
   distracting).
@@ -333,11 +344,19 @@ the sections above:
   `EffectComposer` for tilt-shift + bloom + grade.
 - **Opt-in content opening** (§6.3) — hotspots show an "Open" prompt instead of
   auto-opening; Enter/Space/E or tap confirms.
-- **No obstacle collision** (§6.1) — the character walks through props; only
+- **No obstacle collision** (§6.1) — the character glides through props; only
   the shoreline bounds movement. Movement speed is tweened (ease-in/ease-out).
-- **Paper-bag-kid character** (§5) — minimal bag-head figure with detached
-  hands/shoes and a speed-scaled walk cycle; movement speed itself is
-  tweened so steps ramp smoothly.
+- **Low-poly hooded wanderer** (§5) — angular ivory hood, dark face with
+  blinking glowing eyes, red-gold cape with waving-cloth simulation; glides
+  with a dynamic tweened speed proportional to cursor distance.
+- **Start gate** (§6.4) — the world is view-only until the hint's Start
+  button is pressed (also the audio-unlock gesture).
+- **Tooling** — ESLint (flat config) + Prettier codify the code style;
+  `pnpm lint` / `pnpm format`.
+- **Audio brief** — the generative score follows /audio.md: felt piano,
+  wind-swell pads, glockenspiel accents, wind/bird foley, gentle sweeps on
+  open/close; a "Start exploring" button on the first-visit hint provides
+  the autoplay-unlock gesture.
 - **Audio on by default** (§6.5) — generative lo-fi meadow (pad/wind/birds);
   starts on first gesture, suspends on hidden tab, mutable in settings.
 - **Keyboard shortcuts** (§6.4) — M/S menus with arrow navigation,

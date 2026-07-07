@@ -11,9 +11,9 @@
   <ellipse cx="32" cy="44" rx="20" ry="7" fill="#8fd0a0"/>
   <path d="M22 42 l5 -12 l5 12 z" fill="#74bc8c"/>
   <rect x="25.8" y="42" width="2.4" height="4" fill="#a8795c"/>
-  <rect x="35.5" y="39" width="5" height="5" fill="#4a7396"/>
-  <rect x="34.5" y="33" width="7" height="6" rx="1" fill="#d9a066"/>
-  <rect x="36" y="35" width="1.2" height="1.2" fill="#5b3a1e"/>
-  <rect x="38.8" y="35" width="1.2" height="1.2" fill="#5b3a1e"/>
-  <rect x="36.5" y="37" width="3" height="0.9" fill="#5b3a1e"/>
+  <path d="M33.5 44 L38 37.5 L42.5 44 Z" fill="#c75d5c"/>
+  <rect x="33.5" y="43.2" width="9" height="1.2" fill="#e3b64f"/>
+  <circle cx="38" cy="35.5" r="3" fill="#2a1c14"/>
+  <circle cx="36.9" cy="35.3" r="0.8" fill="#fff8e6"/>
+  <circle cx="39.1" cy="35.3" r="0.8" fill="#fff8e6"/>
 </svg>

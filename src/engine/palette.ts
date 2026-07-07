@@ -22,13 +22,13 @@ export const PALETTE = {
   stone: 0xc0b8d8,
   rose: 0xf4b8c1,
   glow: 0xffe9b8,
-  bag: 0xd9a066,
-  bagInk: 0x5b3a1e,
-  blushPink: 0xe87461,
-  shirt: 0xc14b30,
-  overalls: 0x4a7396,
-  skin: 0xd98e4a,
-  shoe: 0x8b5a33,
+  hood: 0xf2e4cc,
+  capeRed: 0xc75d5c,
+  gold: 0xe3b64f,
+  robe: 0xeadfc8,
+  faceDark: 0x2a1c14,
+  eyeGlow: 0xfff8e6,
+  leg: 0x4a3226,
 } as const
 
 export const WORLD = {
@@ -36,5 +36,6 @@ export const WORLD = {
   walkRadius: 20.5,
   cameraBoundsX: 14,
   cameraBoundsZ: 12,
-  walkSpeed: 6.5,
+  /** Top glide speed, reached when the cursor is far away. */
+  maxSpeed: 10,
 } as const

@@ -292,23 +292,53 @@ function buildLandmarks(hotspots: Hotspot[]): THREE.Group {
     const toward = Math.atan2(-x, -z) // face island center
 
     if (h.contentType === 'resume') {
-      // Library hut
-      const hut = new THREE.Group()
-      const walls = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 2.6), toon(PALETTE.cream))
-      walls.position.y = 1
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.5, 1.5, 4), toon(PALETTE.terracotta))
-      roof.position.y = 2.7
-      roof.rotation.y = Math.PI / 4
-      const door = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.2, 0.1), toon(0x8a6a52))
-      door.position.set(0, 0.6, 1.32)
-      const win = new THREE.Mesh(
-        new THREE.BoxGeometry(0.6, 0.6, 0.08),
-        toon(PALETTE.glow, { emissive: 0xffc476, emissiveIntensity: 1.6 }),
+      // An enchanted tome on a stone lectern — pages aglow with a painted
+      // rune, ringed by a slowly spinning magic circle and orbiting motes.
+      const tome = new THREE.Group()
+      const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.52, 0.14, 7), toon(PALETTE.stone))
+      plinth.position.y = 0.07
+      const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.44, 0.5, 7), toon(PALETTE.stone))
+      pedestal.position.y = 0.39
+
+      const pageGeo = new THREE.BoxGeometry(0.6, 0.05, 0.46)
+      pageGeo.translate(0.3, 0, 0)
+      const pageMat = toon(PALETTE.cream)
+      const pageL = new THREE.Mesh(pageGeo, pageMat)
+      pageL.rotation.set(0, Math.PI, 0.3)
+      pageL.position.y = 0.66
+      const pageR = new THREE.Mesh(pageGeo, pageMat)
+      pageR.rotation.z = -0.3
+      pageR.position.y = 0.66
+
+      const runeGlow = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.82, 0.46),
+        new THREE.MeshBasicMaterial({ map: makeRuneTexture(), transparent: true }),
       )
-      win.position.set(1.0, 1.3, 1.32)
-      hut.add(walls, roof, door, win)
-      hut.rotation.y = toward
-      place(hut, x, z - 1.2)
+      runeGlow.rotation.x = -Math.PI / 2
+      runeGlow.position.y = 0.7
+
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.46, 0.025, 6, 24),
+        toon(PALETTE.gold, { emissive: 0xffd27a, emissiveIntensity: 1.6 }),
+      )
+      ring.rotation.x = -Math.PI / 2
+      ring.position.y = 1.15
+      ring.userData.float = { base: 1.15, phase: 0.6 }
+      ring.userData.spin = 0.5
+
+      const moteMat = toon(0xffffff, { emissive: 0xcab8ff, emissiveIntensity: 2.6 })
+      const motes: THREE.Mesh[] = []
+      for (let i = 0; i < 3; i++) {
+        const mote = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), moteMat)
+        const phase = (i / 3) * Math.PI * 2
+        mote.userData.orbit = { radius: 0.5, speed: 0.55, phase, z: 0 }
+        mote.userData.float = { base: 1.15 + Math.sin(phase) * 0.18, phase: phase * 1.7 }
+        motes.push(mote)
+      }
+
+      tome.add(plinth, pedestal, pageL, pageR, runeGlow, ring, ...motes)
+      tome.rotation.y = toward
+      place(tome, x, z - 0.6)
     } else if (h.contentType === 'projects') {
       // Gallery — standing arches with floating pastel "paintings"
       const gallery = new THREE.Group()
@@ -392,7 +422,10 @@ function buildLandmarks(hotspots: Hotspot[]): THREE.Group {
       const sign = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.34, 0.06), toon(PALETTE.cream))
       sign.position.set(-0.9, 1.0, 0.2)
       sign.rotation.y = 0.3
-      const signPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.0, 6), toon(0x8a6a52))
+      const signPole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.05, 0.06, 1.0, 6),
+        toon(0x8a6a52),
+      )
       signPole.position.set(-0.9, 0.5, 0.2)
       post.add(pole, box, flag, sign, signPole)
       post.rotation.y = toward
@@ -419,6 +452,31 @@ function makeGradientTexture(c1: number, c2: number): THREE.CanvasTexture {
   ctx.fillStyle = 'rgba(60,50,90,0.35)'
   ctx.beginPath()
   ctx.ellipse(28, 62, 30, 14, 0, Math.PI, 0)
+  ctx.fill()
+  return new THREE.CanvasTexture(canvas)
+}
+
+/** A glowing arcane sigil painted on canvas, for the resume tome's open page. */
+function makeRuneTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 96
+  canvas.height = 56
+  const ctx = canvas.getContext('2d')!
+  ctx.strokeStyle = 'rgba(255,214,140,0.9)'
+  ctx.fillStyle = 'rgba(255,214,140,0.9)'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.arc(48, 28, 16, 0, Math.PI * 2)
+  ctx.stroke()
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2
+    ctx.beginPath()
+    ctx.moveTo(48 + Math.cos(a) * 16, 28 + Math.sin(a) * 16)
+    ctx.lineTo(48 + Math.cos(a) * 24, 28 + Math.sin(a) * 24)
+    ctx.stroke()
+  }
+  ctx.beginPath()
+  ctx.arc(48, 28, 4, 0, Math.PI * 2)
   ctx.fill()
   return new THREE.CanvasTexture(canvas)
 }
@@ -470,7 +528,7 @@ export function createWorld(hotspots: Hotspot[]): World {
 
   const floaters: THREE.Object3D[] = []
   group.traverse((o) => {
-    if (o.userData.float) floaters.push(o)
+    if (o.userData.float || o.userData.orbit || o.userData.spin) floaters.push(o)
   })
 
   return {
@@ -483,7 +541,17 @@ export function createWorld(hotspots: Hotspot[]): World {
         cloudTex.offset.x += dt * 0.006
         cloudTex.offset.y += dt * 0.0035
         for (const f of floaters) {
-          f.position.y = f.userData.float.base + Math.sin(t * 1.2 + f.userData.float.phase) * 0.09
+          if (f.userData.float) {
+            f.position.y = f.userData.float.base + Math.sin(t * 1.2 + f.userData.float.phase) * 0.09
+          }
+          if (f.userData.orbit) {
+            const o = f.userData.orbit
+            f.position.x = Math.cos(t * o.speed + o.phase) * o.radius
+            f.position.z = o.z + Math.sin(t * o.speed + o.phase) * o.radius
+          }
+          if (f.userData.spin) {
+            f.rotation.y = t * f.userData.spin
+          }
         }
       }
     },

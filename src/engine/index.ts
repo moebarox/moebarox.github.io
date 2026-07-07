@@ -12,6 +12,7 @@ export function createEngine(opts: EngineOptions): Engine {
   const { canvas, hotspots, callbacks } = opts
   let lite = opts.lite
   let reducedMotion = opts.reducedMotion
+  let interactive = opts.interactive
   let paused = false
   let disposed = false
 
@@ -105,7 +106,7 @@ export function createEngine(opts: EngineOptions): Engine {
   let firstMoveFired = false
 
   function pointToTarget(clientX: number, clientY: number) {
-    if (paused) return
+    if (paused || !interactive) return
     ndc.set((clientX / window.innerWidth) * 2 - 1, -(clientY / window.innerHeight) * 2 + 1)
     raycaster.setFromCamera(ndc, camera)
     if (raycaster.ray.intersectPlane(groundPlane, hitPoint)) {
@@ -157,7 +158,6 @@ export function createEngine(opts: EngineOptions): Engine {
     }
     if (inside && occupiedZone !== inside.id) {
       occupiedZone = inside.id
-      character.hop()
       callbacks.onZoneChange(inside)
     } else if (!inside && occupiedZone) {
       const prev = hotspots.find((h) => h.id === occupiedZone)
@@ -189,8 +189,16 @@ export function createEngine(opts: EngineOptions): Engine {
   let zoom = 1
 
   function updateCamera(dt: number) {
-    const tx = THREE.MathUtils.clamp(character.position.x, -WORLD.cameraBoundsX, WORLD.cameraBoundsX)
-    const tz = THREE.MathUtils.clamp(character.position.z, -WORLD.cameraBoundsZ, WORLD.cameraBoundsZ)
+    const tx = THREE.MathUtils.clamp(
+      character.position.x,
+      -WORLD.cameraBoundsX,
+      WORLD.cameraBoundsX,
+    )
+    const tz = THREE.MathUtils.clamp(
+      character.position.z,
+      -WORLD.cameraBoundsZ,
+      WORLD.cameraBoundsZ,
+    )
     // Subtle zoom-in while standing in a hotspot to draw focus.
     const inZone = occupiedZone !== null
     const zoomTarget = inZone ? 0.86 : 1
@@ -234,7 +242,7 @@ export function createEngine(opts: EngineOptions): Engine {
 
     if (!paused) {
       character.update(t, dt, reducedMotion)
-      updateTriggers()
+      if (interactive) updateTriggers()
     }
     updateCamera(paused ? 0.0001 : dt)
     world.update(t, dt, reducedMotion)
@@ -255,6 +263,9 @@ export function createEngine(opts: EngineOptions): Engine {
     setPaused(p) {
       paused = p
     },
+    setInteractive(on) {
+      interactive = on
+    },
     setLite(l) {
       lite = l
       applyQuality()
@@ -267,6 +278,7 @@ export function createEngine(opts: EngineOptions): Engine {
       audio.setMuted(m)
     },
     travelTo(hotspotId) {
+      if (!interactive) return
       const h = hotspots.find((h) => h.id === hotspotId)
       if (h) character.setTarget(h.position.x, h.position.z)
     },

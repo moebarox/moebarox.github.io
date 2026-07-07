@@ -12,7 +12,7 @@ Deployed to GitHub Pages.
 
 - **App shell:** Vue 3 (Composition API) + TypeScript + Vite.
 - **3D engine:** Three.js behind a small `Engine` interface
-  ([src/engine/types.ts](src/engine/types.ts)), dynamically imported *after*
+  ([src/engine/types.ts](src/engine/types.ts)), dynamically imported _after_
   first paint so the initial document stays light. All art is procedural
   low-poly (no model/texture downloads).
 - **Tilt-shift look:** custom `EffectComposer` chain — bloom → two-pass
