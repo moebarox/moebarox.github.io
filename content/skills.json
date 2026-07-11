@@ -6,11 +6,11 @@
     },
     {
       "name": "Front-end",
-      "skills": ["Vue.js", "Nuxt", "Three.js", "Vite", "Tailwind CSS", "Web performance"]
+      "skills": ["Vue.js", "Nuxt", "Vite", "Tailwind CSS", "React", "Next.js", "Bootstrap"]
     },
     {
       "name": "Back-end & tooling",
-      "skills": ["Node.js", "REST APIs", "MySQL", "Git", "CI/CD", "GitHub Actions"]
+      "skills": ["Node.js", "REST APIs", "MySQL", "Git", "CI/CD", "GitHub Actions", "Go", "MongoDB", "Webpack"]
     },
     {
       "name": "Practices",

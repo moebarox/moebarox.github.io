@@ -24,6 +24,7 @@
       "tech": ["TypeScript", "Node.js"],
       "image": "/content/media/credit-balance-bot.svg",
       "actions": [
+        { "label": "Live demo", "kind": "demo", "url": "https://t.me/bowo_alpenliebe_bot" },
         {
           "label": "Source",
           "kind": "source",
@@ -31,6 +32,17 @@
         }
       ],
       "year": "2024"
+    },
+    {
+      "id": "gaple-battle",
+      "title": "Gaple Battle",
+      "description": "A multiplayer take on gaple (Indonesian dominoes) built with Nuxt 3 and Vue — real-time matches with a modern, mobile-friendly interface.",
+      "tech": ["Vue 3", "Nuxt 3", "TypeScript", "Tailwind CSS", "Firebase"],
+      "image": null,
+      "actions": [
+        { "label": "Source", "kind": "source", "url": "https://github.com/moebarox/gaple-battle" }
+      ],
+      "year": "2025"
     },
     {
       "id": "dinamik",

@@ -73,22 +73,19 @@ export function createCharacter(): Character {
   const eyes: THREE.Mesh[] = []
   for (const side of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), eyeMat)
-    eye.position.set(0.1 * side, 0.03, 0.24)
+    eye.position.set(0.1 * side, 0, 0.25)
     eye.scale.set(1, 1, 0.5)
     eyes.push(eye)
   }
 
-  // The head tilts up toward the high camera so the glowing eyes read from
-  // the game's top-down angle.
   const head = new THREE.Group()
   head.add(face, ...eyes)
   head.position.y = 1.16
-  head.rotation.x = -0.35
 
   // Cape: an open flared cone (gap at the front so the robe shows through),
   // waved on the CPU. Cylinder/cone theta 0 sits on +z, so the gap is
   // centered on the facing direction.
-  const gap = 1.15
+  const gap = 0.8
   const capeGeo = new THREE.ConeGeometry(0.62, CAPE_H, 9, 4, true, gap / 2, Math.PI * 2 - gap)
   const capeMat = toon(PALETTE.capeRed, { flat: true })
   capeMat.side = THREE.DoubleSide
@@ -115,13 +112,13 @@ export function createCharacter(): Character {
   const trimWave = prepareWave(trimGeo, CAPE_TOP, CAPE_H)
 
   const robe = new THREE.Mesh(
-    new THREE.ConeGeometry(0.3, 0.78, 8),
+    new THREE.ConeGeometry(0.35, 0.78, 8),
     toon(PALETTE.robe, { flat: true }),
   )
-  robe.position.y = 0.5
+  robe.position.y = 0.6
 
   const legMat = toon(PALETTE.leg)
-  const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.24, 8), legMat)
+  const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.035, 0.24, 8), legMat)
   legL.position.set(-0.11, 0.12, 0.02)
   const legR = legL.clone()
   legR.position.x = 0.11
@@ -129,11 +126,9 @@ export function createCharacter(): Character {
   // Gold ornaments: pendant at the chest, two diamonds down the back of the
   // cape (as in the reference sheet).
   const goldMat = toon(PALETTE.gold, { flat: true })
-  const pendant = new THREE.Mesh(new THREE.OctahedronGeometry(0.055), goldMat)
-  pendant.position.set(0, 1.0, 0.3)
+  const pendant = new THREE.Mesh(new THREE.OctahedronGeometry(0.08), goldMat)
+  pendant.position.set(0, 0.88, 0.2)
   pendant.scale.set(0.8, 1.2, 0.5)
-  const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.1, 6), goldMat)
-  tassel.position.set(0, 0.9, 0.3)
   const backDiamond1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.05), goldMat)
   backDiamond1.position.set(0, 0.74, -0.32)
   backDiamond1.scale.set(0.8, 1.2, 0.3)
@@ -142,7 +137,7 @@ export function createCharacter(): Character {
   backDiamond2.scale.set(0.8, 1.2, 0.3)
 
   const body = new THREE.Group()
-  body.add(head, cape, trim, robe, legL, legR, pendant, tassel, backDiamond1, backDiamond2)
+  body.add(head, cape, trim, robe, legL, legR, pendant, backDiamond1, backDiamond2)
   group.add(body)
 
   // Soft light halo under the character (keeps the dreamy island glow).
@@ -168,6 +163,7 @@ export function createCharacter(): Character {
   const target = new THREE.Vector2(0, 4)
   let heading = 0
   let speed = 0 // current speed, tweened toward the desired speed
+  let braking = false // true while easing to a halt (e.g. pointer over UI), coasts on heading
   let nextBlink = 2.5
   let blinkT = -1
   const BLINK_DURATION = 0.14
@@ -184,41 +180,56 @@ export function createCharacter(): Character {
         z = (z / r) * WORLD.walkRadius
       }
       target.set(x, z)
+      braking = false
     },
     stop() {
-      target.set(position.x, position.z)
+      // Don't snap the target to the current position — that would zero out
+      // `dist` and freeze position on the spot. Instead coast forward on the
+      // current heading while speed eases down, so it reads as a tween.
+      braking = true
     },
     update(t, dt, reducedMotion) {
       const dx = target.x - position.x
       const dz = target.y - position.z
       const dist = Math.hypot(dx, dz)
-      self.moving = dist > 0.3
 
       // Dynamic, tweened speed: proportional to how far the cursor is —
       // a nearby target is a stroll, a far one a rush — easing in from rest
       // and out on approach. Reduced motion keeps movement direct.
-      const desiredSpeed = self.moving ? Math.min(WORLD.maxSpeed, dist * 1.5) : 0
-      speed = reducedMotion ? desiredSpeed : THREE.MathUtils.damp(speed, desiredSpeed, 7, dt)
+      const desiredSpeed = !braking && dist > 0.3 ? Math.min(WORLD.maxSpeed, dist * 1.5) : 0
+      // Braking eases out more gradually than the normal accelerate/arrive
+      // damping, so the halt reads as a deliberate glide, not a quick snap.
+      const speedLambda = braking ? 3.5 : 7
+      speed = reducedMotion
+        ? desiredSpeed
+        : THREE.MathUtils.damp(speed, desiredSpeed, speedLambda, dt)
+      self.moving = speed > 0.02
 
       if (self.moving) {
-        const step = Math.min(speed * dt, dist)
-        position.x += (dx / dist) * step
-        position.z += (dz / dist) * step
+        if (braking) {
+          const step = speed * dt
+          position.x += Math.sin(heading) * step
+          position.z += Math.cos(heading) * step
+        } else {
+          const step = Math.min(speed * dt, dist)
+          position.x += (dx / dist) * step
+          position.z += (dz / dist) * step
+
+          const desired = Math.atan2(dx, dz)
+          if (reducedMotion) {
+            heading = desired
+          } else {
+            let diff = desired - heading
+            while (diff > Math.PI) diff -= Math.PI * 2
+            while (diff < -Math.PI) diff += Math.PI * 2
+            heading += diff * Math.min(1, dt * 10)
+          }
+        }
 
         const rr = Math.hypot(position.x, position.z)
         if (rr > WORLD.walkRadius) {
           position.x *= WORLD.walkRadius / rr
           position.z *= WORLD.walkRadius / rr
-        }
-
-        const desired = Math.atan2(dx, dz)
-        if (reducedMotion) {
-          heading = desired
-        } else {
-          let diff = desired - heading
-          while (diff > Math.PI) diff -= Math.PI * 2
-          while (diff < -Math.PI) diff += Math.PI * 2
-          heading += diff * Math.min(1, dt * 10)
         }
       }
 
@@ -231,7 +242,7 @@ export function createCharacter(): Character {
       const anim = reducedMotion ? 0 : 1
       const bob = Math.sin(t * 2.3) * 0.045 * anim
       body.position.y = 0.1 + bob + speedK * 0.12 * anim
-      body.rotation.x = 0.14 * speedK * anim
+      body.rotation.x = 0.65 * speedK * anim
       body.rotation.z = Math.sin(t * 1.7) * 0.02 * anim * (1 - speedK * 0.5)
       // Counter the forward lean so the face keeps reading while gliding.
       head.rotation.x = -0.45 - 0.16 * speedK * anim
