@@ -747,10 +747,25 @@ html.game-active .classic {
 }
 
 .lightbox img {
+  display: block;
+  margin: 0 auto;
   max-width: 100%;
   max-height: 78vh;
   border-radius: 14px;
   box-shadow: var(--shadow);
+}
+
+/* Full-page captures: full width, scroll inside the frame */
+.lightbox-frame.tall {
+  max-height: 78vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 14px;
+}
+
+.lightbox-frame.tall img {
+  max-height: none;
+  border-radius: 0;
 }
 
 .lightbox figcaption {
@@ -759,10 +774,32 @@ html.game-active .classic {
   margin-top: 0.75rem;
 }
 
+.lightbox-count {
+  margin-left: 0.5rem;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
 .lightbox-close {
   position: absolute;
   top: 1.25rem;
   right: 1.25rem;
+}
+
+.lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.lightbox-prev {
+  left: 0.75rem;
+}
+
+.lightbox-next {
+  right: 0.75rem;
 }
 
 .contact-links {

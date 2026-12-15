@@ -56,6 +56,11 @@ export const projectActionSchema = z.object({
   url: z.string().min(1), // external URL, or a /public path for previews
 })
 
+export const projectShotSchema = z.object({
+  src: z.string().min(1), // /public path
+  caption: z.string().min(1),
+})
+
 export const projectsSchema = z.object({
   projects: z
     .array(
@@ -65,6 +70,7 @@ export const projectsSchema = z.object({
         description: z.string().min(1),
         tech: z.array(z.string().min(1)),
         image: z.string().nullable(),
+        gallery: z.array(projectShotSchema).optional(),
         actions: z.array(projectActionSchema),
         year: z.string(),
       }),
@@ -118,6 +124,7 @@ export type About = z.infer<typeof aboutSchema>
 export type Resume = z.infer<typeof resumeSchema>
 export type Projects = z.infer<typeof projectsSchema>
 export type ProjectAction = z.infer<typeof projectActionSchema>
+export type ProjectShot = z.infer<typeof projectShotSchema>
 export type Skills = z.infer<typeof skillsSchema>
 export type Contact = z.infer<typeof contactSchema>
 export type Hotspot = z.infer<typeof hotspotsSchema>['hotspots'][number]

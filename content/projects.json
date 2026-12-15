@@ -7,42 +7,311 @@
       "tech": ["Vue 3", "TypeScript", "Three.js", "Vite"],
       "image": "/content/media/portfolio-island.svg",
       "actions": [
-        { "label": "Live demo", "kind": "demo", "url": "https://moebarox.github.io/" },
+        {
+          "label": "Live demo",
+          "kind": "demo",
+          "url": "https://moebarox.github.io/"
+        },
         {
           "label": "Source",
           "kind": "source",
           "url": "https://github.com/moebarox/moebarox.github.io"
         },
-        { "label": "Preview", "kind": "preview", "url": "/content/media/portfolio-island.svg" }
+        {
+          "label": "Preview",
+          "kind": "preview",
+          "url": "/content/media/portfolio-island.svg"
+        }
       ],
       "year": "2026"
     },
     {
-      "id": "credit-balance-bot",
-      "title": "Credit Balance Bot",
-      "description": "A TypeScript bot that keeps track of credit balances so you don't have to — automated checks and notifications.",
-      "tech": ["TypeScript", "Node.js"],
-      "image": "/content/media/credit-balance-bot.svg",
-      "actions": [
-        { "label": "Live demo", "kind": "demo", "url": "https://t.me/bowo_alpenliebe_bot" },
+      "id": "sapiens",
+      "title": "Sapiens",
+      "description": "Landing page for an AI deepfake-detection and identity-verification product — live threat map, how-it-works flow, use cases, and an interactive Deepfake Playground. Playground images are illustrative AI-generated people.",
+      "tech": ["Next.js 15", "React 19", "TypeScript", "Tailwind CSS 4"],
+      "image": "/content/media/projects/sapiens/cover.webp",
+      "gallery": [
         {
-          "label": "Source",
-          "kind": "source",
-          "url": "https://github.com/moebarox/credit-balance-bot"
+          "src": "/content/media/projects/sapiens/hero.webp",
+          "caption": "Hero and threat map"
+        },
+        {
+          "src": "/content/media/projects/sapiens/solution-how.webp",
+          "caption": "Solution and how it works"
+        },
+        {
+          "src": "/content/media/projects/sapiens/playground.webp",
+          "caption": "Deepfake Playground (illustrative demo)"
+        },
+        {
+          "src": "/content/media/projects/sapiens/usecase-infra.webp",
+          "caption": "Use cases and infrastructure"
+        },
+        {
+          "src": "/content/media/projects/sapiens/mobile-hero.webp",
+          "caption": "Hero on mobile"
         }
       ],
-      "year": "2024"
+      "actions": [],
+      "year": "2025"
     },
     {
       "id": "gaple-battle",
       "title": "Gaple Battle",
       "description": "A multiplayer take on gaple (Indonesian dominoes) built with Nuxt 3 and Vue — real-time matches with a modern, mobile-friendly interface.",
       "tech": ["Vue 3", "Nuxt 3", "TypeScript", "Tailwind CSS", "Firebase"],
-      "image": null,
+      "image": "/content/media/projects/gaple-battle/cover.webp",
       "actions": [
-        { "label": "Source", "kind": "source", "url": "https://github.com/moebarox/gaple-battle" }
+        {
+          "label": "Source",
+          "kind": "source",
+          "url": "https://github.com/moebarox/gaple-battle"
+        }
       ],
-      "year": "2025"
+      "year": "2025",
+      "gallery": [
+        {
+          "src": "/content/media/projects/gaple-battle/match.webp",
+          "caption": "In-game match"
+        },
+        {
+          "src": "/content/media/projects/gaple-battle/home.webp",
+          "caption": "Home and room list"
+        },
+        {
+          "src": "/content/media/projects/gaple-battle/lobby.webp",
+          "caption": "Room lobby"
+        },
+        {
+          "src": "/content/media/projects/gaple-battle/result.webp",
+          "caption": "Match result"
+        },
+        {
+          "src": "/content/media/projects/gaple-battle/match-mobile.webp",
+          "caption": "Match on mobile"
+        }
+      ]
+    },
+    {
+      "id": "credit-balance-bot",
+      "title": "Credit Balance Bot",
+      "description": "A Telegram bot for shared subscriptions: start a billing in a group chat, let members /join, track everyone’s balance, and get monthly reminders with automatic deductions. Chat screenshots are rendered from the bot’s real message templates.",
+      "tech": ["TypeScript", "Node.js"],
+      "image": "/content/media/projects/credit-balance-bot/cover.webp",
+      "actions": [
+        {
+          "label": "Live demo",
+          "kind": "demo",
+          "url": "https://t.me/bowo_alpenliebe_bot"
+        },
+        {
+          "label": "Source",
+          "kind": "source",
+          "url": "https://github.com/moebarox/credit-balance-bot"
+        }
+      ],
+      "year": "2024",
+      "gallery": [
+        {
+          "src": "/content/media/projects/credit-balance-bot/showbalance.webp",
+          "caption": "/showbalance — member balances"
+        },
+        {
+          "src": "/content/media/projects/credit-balance-bot/setup-join.webp",
+          "caption": "New billing and members joining"
+        },
+        {
+          "src": "/content/media/projects/credit-balance-bot/reminder-billing.webp",
+          "caption": "Scheduled reminder and monthly deduction"
+        },
+        {
+          "src": "/content/media/projects/credit-balance-bot/youtube-deletebilling.webp",
+          "caption": "Managing billings"
+        },
+        {
+          "src": "/content/media/projects/credit-balance-bot/mobile.webp",
+          "caption": "On mobile"
+        }
+      ]
+    },
+    {
+      "id": "itemx",
+      "title": "ItemX",
+      "description": "A collectibles marketplace built at Bukalapak (Buka 2.0 incubator), delivered as three Nuxt 3 apps: a mobile-first buyer app with mystery-pack gacha, a seller center for orders, products and auctions, and an internal admin for master SKUs, transactions and campaigns. Screenshots are from a local build running on mock data.",
+      "tech": ["Nuxt 3", "Vue 3", "TypeScript", "Sass", "Vitest"],
+      "image": "/content/media/projects/itemx/cover.webp",
+      "gallery": [
+        {
+          "src": "/content/media/projects/itemx/seller-my-products.webp",
+          "caption": "Seller — product list"
+        },
+        {
+          "src": "/content/media/projects/itemx/buyer-home.webp",
+          "caption": "Buyer — home"
+        },
+        {
+          "src": "/content/media/projects/itemx/buyer-product.webp",
+          "caption": "Buyer — product page"
+        },
+        {
+          "src": "/content/media/projects/itemx/buyer-mystery-pack.webp",
+          "caption": "Buyer — mystery pack"
+        },
+        {
+          "src": "/content/media/projects/itemx/buyer-transaction-detail.webp",
+          "caption": "Buyer — transaction detail"
+        },
+        {
+          "src": "/content/media/projects/itemx/seller-orders.webp",
+          "caption": "Seller — incoming orders"
+        },
+        {
+          "src": "/content/media/projects/itemx/seller-auctions-mobile.webp",
+          "caption": "Seller — auctions"
+        },
+        {
+          "src": "/content/media/projects/itemx/admin-master-sku.webp",
+          "caption": "Admin — product catalog"
+        },
+        {
+          "src": "/content/media/projects/itemx/admin-sku-detail.webp",
+          "caption": "Admin — SKU detail"
+        },
+        {
+          "src": "/content/media/projects/itemx/admin-transaction-detail.webp",
+          "caption": "Admin — transaction detail"
+        },
+        {
+          "src": "/content/media/projects/itemx/admin-campaigns.webp",
+          "caption": "Admin — voucher campaigns"
+        }
+      ],
+      "actions": [],
+      "year": "2023"
+    },
+    {
+      "id": "wakaf-online",
+      "title": "Wakaf Online",
+      "description": "An online waqf (Islamic endowment) storefront for a pesantren: browse waqf programs, add them to a cart, and pay by bank transfer with step-by-step payment instructions. Screenshots are from a local build running on mock data.",
+      "tech": ["Next.js 12", "React", "TypeScript", "Zustand", "Chakra UI", "Sass"],
+      "image": "/content/media/projects/wakaf-online/cover.webp",
+      "gallery": [
+        {
+          "src": "/content/media/projects/wakaf-online/home.webp",
+          "caption": "Home — banners and waqf programs"
+        },
+        {
+          "src": "/content/media/projects/wakaf-online/program-detail.webp",
+          "caption": "Program detail"
+        },
+        {
+          "src": "/content/media/projects/wakaf-online/cart.webp",
+          "caption": "Cart"
+        },
+        {
+          "src": "/content/media/projects/wakaf-online/transactions-payment.webp",
+          "caption": "Transaction and payment instructions"
+        }
+      ],
+      "actions": [],
+      "year": "2022"
+    },
+    {
+      "id": "bukapengadaan-whitelabel",
+      "title": "BukaPengadaan White-label Portal",
+      "description": "White-label procurement portals for BukaPengadaan, Bukalapak’s B2B procurement platform — each organisation gets its own branded portal with sign-in, catalog search and product pages. Screenshots are from a local build running on mock data.",
+      "tech": ["Nuxt 2", "Vue 2", "Express", "Sass", "Jest"],
+      "image": "/content/media/projects/bukapengadaan-whitelabel/cover.webp",
+      "gallery": [
+        {
+          "src": "/content/media/projects/bukapengadaan-whitelabel/search.webp",
+          "caption": "Catalog search"
+        },
+        {
+          "src": "/content/media/projects/bukapengadaan-whitelabel/landing.webp",
+          "caption": "Branded portal sign-in"
+        },
+        {
+          "src": "/content/media/projects/bukapengadaan-whitelabel/product-detail.webp",
+          "caption": "Product detail"
+        }
+      ],
+      "actions": [],
+      "year": "2020–2023"
+    },
+    {
+      "id": "bukapengadaan",
+      "title": "BukaPengadaan",
+      "description": "The front-end service behind bukapengadaan.com — the public marketing site plus micro-frontend fragments used across Bukalapak’s B2B procurement platform. Screenshots are from a local build running on mock data.",
+      "tech": ["Nuxt 2", "Vue 2", "Sass", "Jest"],
+      "image": "/content/media/projects/bukapengadaan/cover.webp",
+      "gallery": [
+        {
+          "src": "/content/media/projects/bukapengadaan/landing.webp",
+          "caption": "Landing page (full page)"
+        },
+        {
+          "src": "/content/media/projects/bukapengadaan/features.webp",
+          "caption": "Features — payment"
+        },
+        {
+          "src": "/content/media/projects/bukapengadaan/features-shopping.webp",
+          "caption": "Features — shopping flow"
+        },
+        {
+          "src": "/content/media/projects/bukapengadaan/partnership.webp",
+          "caption": "Vendor partnership"
+        }
+      ],
+      "actions": [],
+      "year": "2020–2023"
+    },
+    {
+      "id": "bukasend",
+      "title": "BukaSend",
+      "description": "Micro-frontend for BukaSend, Bukalapak’s parcel-shipping service — including the BukaSend landing page with courier options, rate checks and member benefits. Screenshots are from a local build running on mock data.",
+      "tech": ["Vue 2", "Vuex", "Webpack", "Jest"],
+      "image": "/content/media/projects/bukasend/cover.webp",
+      "gallery": [
+        {
+          "src": "/content/media/projects/bukasend/landing.webp",
+          "caption": "Landing page (full page)"
+        },
+        {
+          "src": "/content/media/projects/bukasend/landing-mobile.webp",
+          "caption": "Landing page on mobile (full page)"
+        }
+      ],
+      "actions": [],
+      "year": "2019–2024"
+    },
+    {
+      "id": "bukalapak-chat",
+      "title": "Bukalapak Chat",
+      "description": "Micro-frontends for Bukalapak’s buyer–seller chat: conversation list, chat room with product and transaction cards, and the desktop chat dock. Screenshots are from a local build running on mock data.",
+      "tech": ["Vue 2", "Vuex", "Webpack", "Jest"],
+      "image": "/content/media/projects/bukalapak-chat/cover.webp",
+      "gallery": [
+        {
+          "src": "/content/media/projects/bukalapak-chat/desktop-dock.webp",
+          "caption": "Desktop chat dock"
+        },
+        {
+          "src": "/content/media/projects/bukalapak-chat/chat-list.webp",
+          "caption": "Conversation list"
+        },
+        {
+          "src": "/content/media/projects/bukalapak-chat/chat-room-top.webp",
+          "caption": "Chat room with product card"
+        },
+        {
+          "src": "/content/media/projects/bukalapak-chat/chat-room.webp",
+          "caption": "Chat room with transaction card"
+        }
+      ],
+      "actions": [],
+      "year": "2019–2023"
     },
     {
       "id": "dinamik",
@@ -51,8 +320,16 @@
       "tech": ["PHP", "MySQL", "JavaScript"],
       "image": "/content/media/dinamik.svg",
       "actions": [
-        { "label": "Source", "kind": "source", "url": "https://github.com/moebarox/dinamik" },
-        { "label": "Preview", "kind": "preview", "url": "/content/media/dinamik.svg" }
+        {
+          "label": "Source",
+          "kind": "source",
+          "url": "https://github.com/moebarox/dinamik"
+        },
+        {
+          "label": "Preview",
+          "kind": "preview",
+          "url": "/content/media/dinamik.svg"
+        }
       ],
       "year": "2016"
     },
@@ -63,8 +340,16 @@
       "tech": ["HTML", "CSS", "JavaScript"],
       "image": "/content/media/csupi.svg",
       "actions": [
-        { "label": "Source", "kind": "source", "url": "https://github.com/moebarox/csupi" },
-        { "label": "Preview", "kind": "preview", "url": "/content/media/csupi.svg" }
+        {
+          "label": "Source",
+          "kind": "source",
+          "url": "https://github.com/moebarox/csupi"
+        },
+        {
+          "label": "Preview",
+          "kind": "preview",
+          "url": "/content/media/csupi.svg"
+        }
       ],
       "year": "2015"
     }
