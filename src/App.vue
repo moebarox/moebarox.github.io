@@ -129,7 +129,13 @@ function onCloseModal() {
 
 watch(
   () => state.activeModal,
-  (modal) => engine?.setPaused(Boolean(modal)),
+  (modal) => {
+    engine?.setPaused(Boolean(modal))
+    // A deep link (#projects, …) opens its modal before the Start gate is
+    // shown, so the world is still locked once that modal closes: show the
+    // gate now, otherwise the character can never move.
+    if (!modal && !state.started && state.engineStatus === 'ready') state.hintVisible = true
+  },
 )
 watch(
   () => state.muted,

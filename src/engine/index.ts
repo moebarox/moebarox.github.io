@@ -62,11 +62,17 @@ export function createEngine(opts: EngineOptions): Engine {
   let postfx: PostFx | null = null
 
   function applyQuality() {
-    renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1 : 2))
+    // Every post-fx pass runs per pixel, so a full 2x retina buffer roughly
+    // doubles GPU work over 1.5x for no visible gain under the tilt-shift blur.
+    renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1 : 1.5))
     const shadows = !lite
     if (renderer.shadowMap.enabled !== shadows) {
       renderer.shadowMap.enabled = shadows
       renderer.shadowMap.type = THREE.PCFSoftShadowMap
+      // Refreshed on demand in frame(): the island is static, only the
+      // character and a few floating props move.
+      renderer.shadowMap.autoUpdate = false
+      renderer.shadowMap.needsUpdate = true
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh) {
           const mats = Array.isArray(o.material) ? o.material : [o.material]
@@ -94,6 +100,8 @@ export function createEngine(opts: EngineOptions): Engine {
     camera.aspect = w / h
     camera.updateProjectionMatrix()
     postfx?.setSize(w, h)
+    // Resizing clears the canvas: redraw once even while paused behind a modal.
+    pausedFrameDrawn = false
   }
   window.addEventListener('resize', resize)
 
@@ -187,6 +195,7 @@ export function createEngine(opts: EngineOptions): Engine {
   const camFocus = new THREE.Vector3(0, 0, 2)
   const baseOffset = new THREE.Vector3(0, 19, 15.5)
   let zoom = 1
+  let cameraSettled = false
 
   function updateCamera(dt: number) {
     const tx = THREE.MathUtils.clamp(
@@ -210,6 +219,10 @@ export function createEngine(opts: EngineOptions): Engine {
       camFocus.z = THREE.MathUtils.damp(camFocus.z, tz, 2.6, dt)
       zoom = THREE.MathUtils.damp(zoom, zoomTarget, 2, dt)
     }
+    cameraSettled =
+      Math.abs(camFocus.x - tx) < 0.01 &&
+      Math.abs(camFocus.z - tz) < 0.01 &&
+      Math.abs(zoom - zoomTarget) < 0.001
     camera.position.set(
       camFocus.x + baseOffset.x * zoom,
       baseOffset.y * zoom,
@@ -231,13 +244,30 @@ export function createEngine(opts: EngineOptions): Engine {
   }
 
   // --- Main loop ---------------------------------------------------------------------------
+  // Frame pacing: rendering is nearly the whole cost, so draw only as often as
+  // the scene needs — 60fps while the character or camera moves (also on
+  // 120Hz displays), 30fps for the idle ambient motion, and not at all while
+  // a modal covers the world.
+  const FRAME_ACTIVE = 1 / 60
+  const FRAME_IDLE = 1 / 30
+  const SHADOW_IDLE = 0.25 // seconds between shadow refreshes when idle
   const clock = new THREE.Clock()
   let rafId = 0
+  let sinceFrame = Infinity
+  let sinceShadow = Infinity
+  let pausedFrameDrawn = false
 
   function frame() {
     if (disposed) return
     rafId = requestAnimationFrame(frame)
-    const dt = Math.min(clock.getDelta(), 0.05)
+    const delta = clock.getDelta()
+    if (paused && pausedFrameDrawn) return
+    sinceFrame += delta
+    const active = character.moving || !cameraSettled
+    // Small slack so 60Hz vsync jitter doesn't skip every other frame.
+    if (sinceFrame < (active ? FRAME_ACTIVE : FRAME_IDLE) - 0.002) return
+    const dt = Math.min(sinceFrame, 0.05)
+    sinceFrame = 0
     const t = clock.elapsedTime
 
     if (!paused) {
@@ -250,8 +280,15 @@ export function createEngine(opts: EngineOptions): Engine {
     particles.update(t, dt, character.position.x, character.position.z, !paused && character.moving)
     updateDaylight(t)
 
+    sinceShadow += dt
+    if (renderer.shadowMap.enabled && (character.moving || sinceShadow >= SHADOW_IDLE)) {
+      renderer.shadowMap.needsUpdate = true
+      sinceShadow = 0
+    }
+
     if (postfx) postfx.render()
     else renderer.render(scene, camera)
+    pausedFrameDrawn = paused
   }
 
   applyQuality()
