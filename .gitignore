@@ -3,3 +3,9 @@ dist/
 public/og-image.png
 *.log
 .DS_Store
+
+# AI assistant working files (specs, plans, agent workspaces, local settings)
+docs/superpowers/
+.superpowers/
+.claude/
+CLAUDE.local.md
