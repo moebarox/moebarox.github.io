@@ -28,25 +28,29 @@
     {
       "id": "sapiens",
       "title": "Sapiens",
-      "description": "Landing page for an AI deepfake-detection and identity-verification product — live threat map, how-it-works flow, use cases, and an interactive Deepfake Playground. Playground images are illustrative AI-generated people.",
-      "tech": ["Next.js 15", "React 19", "TypeScript", "Tailwind CSS 4"],
+      "description": "Landing page for a decentralized identity product that detects deepfakes — live threat map, how-it-works flow, use cases, and a working Deepfake Playground: upload a photo, pick a face, get a watermarked face-swap result, then run detection on it. Screenshots are from a local build with the face-swap API mocked; the uploaded and result photos show a fictional AI-generated person.",
+      "tech": ["Nuxt 3", "Vue 3", "TypeScript", "Tailwind CSS", "motion-v"],
       "image": "/content/media/projects/sapiens/cover.webp",
       "gallery": [
         {
           "src": "/content/media/projects/sapiens/hero.webp",
-          "caption": "Hero and threat map"
+          "caption": "Hero"
+        },
+        {
+          "src": "/content/media/projects/sapiens/threat-map.webp",
+          "caption": "Real-time deepfake threat map"
         },
         {
           "src": "/content/media/projects/sapiens/solution-how.webp",
-          "caption": "Solution and how it works"
+          "caption": "Solution — upload, verify, secure"
         },
         {
           "src": "/content/media/projects/sapiens/playground.webp",
-          "caption": "Deepfake Playground (illustrative demo)"
+          "caption": "Deepfake Playground — face swap result and detection"
         },
         {
           "src": "/content/media/projects/sapiens/usecase-infra.webp",
-          "caption": "Use cases and infrastructure"
+          "caption": "Use cases and integrations"
         },
         {
           "src": "/content/media/projects/sapiens/mobile-hero.webp",
